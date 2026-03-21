@@ -1,0 +1,9 @@
+
+[tasks.docs]
+description = "Build documentation"
+run = [
+	"echo 🚀 Building documentation with Zensical",
+	"uv run zensical build",
+	"echo 📚 Documentation built successfully in site/",
+]
+

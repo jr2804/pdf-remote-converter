@@ -1,0 +1,17 @@
+[tasks.format]
+description = "Format code (ruff, isort, undersort)"
+run = [
+	"echo 🚀 Formatting Python code with undersort",
+	"uv run undersort src tests",
+	"echo 🚀 Formatting Python code with ruff",
+	"uv run ruff format src tests",
+	"echo 🚀 Sorting imports with ruff (isort-like)",
+	"uv run ruff check src tests --select I --fix",
+	"echo 🚀 Formatting markdown files with mdformat",
+	"uv run mdformat .",
+	"echo 🚀 Code and docs formatted successfully",
+]
+
+[tasks.format-md]
+description = "Format Markdown files"
+run = "uv run mdformat src/ docs/ tests/"

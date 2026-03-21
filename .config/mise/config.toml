@@ -1,0 +1,8 @@
+# mise configuration
+# Task definitions are in conf.d/*.toml files (automatically loaded by mise)
+[tools]
+node = "latest"
+bun = "latest"
+
+[settings.npm]
+package_manager = "bun"
