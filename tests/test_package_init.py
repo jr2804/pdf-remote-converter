@@ -2,19 +2,19 @@
 
 from __future__ import annotations
 
+from pdf_remote_converter import (
+    AdobeProvider,
+    CloudConvertProvider,
+    ConversionResult,
+    Converter,
+    ZamzarProvider,
+    __version__,
+    get_provider,
+)
+
 
 def test_package_exports() -> None:
     """Test that main classes are exported from package root."""
-    from pdf_remote_converter import (
-        AdobeProvider,
-        CloudConvertProvider,
-        ConversionResult,
-        Converter,
-        ZamzarProvider,
-        __version__,
-        get_provider,
-    )
-
     assert AdobeProvider is not None
     assert CloudConvertProvider is not None
     assert ZamzarProvider is not None
@@ -26,9 +26,7 @@ def test_package_exports() -> None:
 
 def test_version_works() -> None:
     """Test __version__ is accessible and is a string."""
-    import pdf_remote_converter
-
     # Should either be actual version or 0.0.0 (dev fallback)
-    assert isinstance(pdf_remote_converter.__version__, str)
+    assert isinstance(__version__, str)
     # Version should look reasonable
-    assert len(pdf_remote_converter.__version__) > 0
+    assert len(__version__) > 0

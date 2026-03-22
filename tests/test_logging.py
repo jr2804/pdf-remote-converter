@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import logging
 
+import pytest
+
 from pdf_remote_converter.logging import setup_logging
 
 
-def test_setup_logging_info_level(caplog) -> None:
+def test_setup_logging_info_level(caplog: pytest.LogCaptureFixture) -> None:
     """Test logging setup with INFO level."""
     setup_logging(verbose=False)
 
@@ -19,7 +21,7 @@ def test_setup_logging_info_level(caplog) -> None:
     assert len(caplog.records) > 0
 
 
-def test_setup_logging_debug_level(caplog) -> None:
+def test_setup_logging_debug_level(caplog: pytest.LogCaptureFixture) -> None:
     """Test logging setup with DEBUG level."""
     setup_logging(verbose=True)
 

@@ -42,7 +42,7 @@ def test_config_with_zamzar_key() -> None:
     assert settings.get_api_key("zamzar") == "zm-key"
 
 
-def test_config_fallback_api_key(monkeypatch) -> None:
+def test_config_fallback_api_key(monkeypatch: pytest.Monkeypatch) -> None:
     """Test fallback to generic API key when provider-specific not set."""
     monkeypatch.setenv("PDF_REMOTE_CONVERTER_API_KEY", "generic-key")
     settings = ProviderSettings()
@@ -66,7 +66,7 @@ def test_config_cache_dir_default() -> None:
     assert "pdf-remote-converter" in str(settings.cache_dir)
 
 
-def test_config_cache_dir_custom(monkeypatch) -> None:
+def test_config_cache_dir_custom(monkeypatch: pytest.Monkeypatch) -> None:
     """Test custom cache directory path."""
     monkeypatch.setenv("PDF_REMOTE_CONVERTER_CACHE_DIR", "/tmp/test-cache")  # noqa: S108
     settings = ProviderSettings()
