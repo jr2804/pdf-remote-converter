@@ -3,7 +3,7 @@
 "github:yoanbernabeu/grepai" = "latest"
 "github:AlmogBaku/debug-skill" = "latest"
 "github:rtk-ai/rtk" = "latest"
-
+"github:djinn-soul/CytoScnPy" = "latest"
 
 [tasks.add-mcp-servers]
 description = "Register MCP servers with AI assistants"
