@@ -4,5 +4,8 @@
 node = "latest"
 bun = "latest"
 
+ripgrep = "latest"
+"github:peteretelej/tree" = { version = "latest", rename_exe = "tree-cli" }
+
 [settings.npm]
 package_manager = "bun"

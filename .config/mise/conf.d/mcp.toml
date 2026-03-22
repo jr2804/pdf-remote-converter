@@ -23,7 +23,13 @@ run = [
 description = "Install agent skills for AI assistants"
 depends = ["dev"]
 run = [
-	"bun x skills add yoanbernabeu/grepai-skills --all -a universal -y",
+	"bun x skills add yoanbernabeu/grepai-skills -a universal -y",
 	"bun x skills add AlmogBaku/debug-skill -a universal -y",
 	"bun x skills add https://github.com/FlorianBruniaux/claude-code-ultimate-guide/tree/main/examples -s rtk-optimizer -a universal -y",
+	"bun x skills add https://github.com/sickn33/antigravity-awesome-skills -s python-pro -s python-packaging -s python-testing-patterns -a universal -y",
+	"bun x skills add https://github.com/nicobailon/visual-explainer -a universal -y",
+	"bun x skills add https://github.com/alinaqi/claude-bootstrap -s code-deduplication -a universal -y",
+	"bun x skills add https://github.com/hardikpandya/stop-slop -a universal -y",
+	"bun x skills add https://github.com/s2005/uv-skill -a universal -y",
+	"bun x skills add https://github.com/netresearch/agent-rules-skill -a universal -y",
 ]

@@ -27,3 +27,10 @@ uv.lock
 .vscode/mcp.json
 opencode.json
 .coverage
+
+# Skills directory
+/.agents/skills
+skills-lock.json
+
+# GrepAI config directory
+/.grepai
