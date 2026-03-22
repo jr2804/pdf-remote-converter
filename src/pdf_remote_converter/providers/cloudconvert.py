@@ -12,7 +12,6 @@ from hishel.httpx import SyncCacheClient
 from pdf_remote_converter.exceptions import (
     AuthenticationError,
     ConversionError,
-    InvalidFormatError,
     ProviderUnavailableError,
     QuotaExceededError,
     RateLimitError,
@@ -40,12 +39,8 @@ class CloudConvertProvider(AbstractProvider):
         """Return True when the provider is available and configured."""
         return bool(self.api_key) and self.quota_remaining > 0
 
-    def convert(self, input_path: Path, output_path: Path) -> ConversionResult:
+    def _perform_convert(self, input_path: Path, output_path: Path) -> ConversionResult:
         """Convert the input Office document to PDF using CloudConvert."""
-        input_format = input_path.suffix.lstrip(".").lower()
-        if input_format not in self.supported_formats:
-            raise InvalidFormatError(f"Format '{input_format}' is not supported by CloudConvert.")
-
         job_payload = {
             "tasks": {
                 "import-my-file": {"operation": "import/upload"},

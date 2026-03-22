@@ -55,12 +55,9 @@ class AdobeProvider(AbstractProvider):
         """Return True when the provider is available and configured."""
         return bool(self.client_id and self.client_secret) and self.quota_remaining > 0
 
-    def convert(self, input_path: Path, output_path: Path) -> ConversionResult:
+    def _perform_convert(self, input_path: Path, output_path: Path) -> ConversionResult:
         """Convert the input Office document to PDF using Adobe PDF Services."""
         input_format = input_path.suffix.lstrip(".").lower()
-        if input_format not in self.supported_formats:
-            raise InvalidFormatError(f"Format '{input_format}' is not supported by Adobe.")
-
         try:
             credentials = ServicePrincipalCredentials(client_id=self.client_id, client_secret=self.client_secret)
             pdf_services = PDFServices(credentials=credentials)
