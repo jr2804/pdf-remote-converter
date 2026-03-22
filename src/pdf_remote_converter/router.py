@@ -15,6 +15,7 @@ from pdf_remote_converter.exceptions import (
     QuotaExceededError,
     RateLimitError,
 )
+from pdf_remote_converter.http import create_uncached_client
 from pdf_remote_converter.providers import get_provider
 from pdf_remote_converter.providers.base import ProviderBackend
 from pdf_remote_converter.providers.models import ConversionResult
@@ -92,8 +93,6 @@ def convert_with_failover(
     Raises:
         AllProvidersFailedError: When all providers fail conversion.
     """
-    from pdf_remote_converter.http import create_uncached_client
-
     # If force flag is set, use uncached HTTP client for all providers
     if force:
         for provider in providers:
