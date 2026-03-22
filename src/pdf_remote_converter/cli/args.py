@@ -11,7 +11,7 @@ import typer
 APP_NAME_UPPERCASE = "PDF_REMOTE_CONVERTER"
 
 InputFile = Annotated[Path, typer.Argument(help="Input Office file to convert")]
-OutputFile = Annotated[Path, typer.Option("--output", "-o", help="Output PDF file")]
+OutputFile = Annotated[Path, typer.Argument(help="Output PDF file path")]
 Provider = Annotated[
     str | None,
     typer.Option("--provider", "-p", help="Provider: cloudconvert, adobe, zamzar"),

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -40,3 +40,16 @@ class ProviderSettings(BaseSettings):
         if self.adobe_client_id and self.adobe_client_secret:
             return (self.adobe_client_id, self.adobe_client_secret)
         return None
+
+    @field_validator("adobe_client_secret")
+    @classmethod
+    def adobe_requires_both_credentials(cls, v: str | None, info) -> str | None:
+        """Validate Adobe requires both client_id and client_secret."""
+        client_id = info.data.get("adobe_client_id")
+        if client_id and not v:
+            msg = "Adobe requires both ADOBE_CLIENT_ID and ADOBE_CLIENT_SECRET"
+            raise ValueError(msg)
+        if v and not client_id:
+            msg = "Adobe requires both ADOBE_CLIENT_ID and ADOBE_CLIENT_SECRET"
+            raise ValueError(msg)
+        return v

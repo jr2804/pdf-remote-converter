@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import httpx
 from hishel import CacheOptions, SpecificationPolicy, SyncSqliteStorage
 from hishel.httpx import SyncCacheClient
 
@@ -22,3 +23,8 @@ def create_cached_client(cache_dir: Path | None = None) -> SyncCacheClient:
     storage = SyncSqliteStorage(database_path=resolved_cache_dir / "http_cache.sqlite")
 
     return SyncCacheClient(storage=storage, policy=policy)
+
+
+def create_uncached_client() -> httpx.Client:
+    """Create an HTTP client without caching (for --force flag)."""
+    return httpx.Client()

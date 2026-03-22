@@ -78,7 +78,27 @@ def convert_with_failover(
     providers: list[ProviderBackend],
     force: bool = False,
 ) -> ConversionResult:
-    """Convert with automatic failover to the next provider on error."""
+    """Convert with automatic failover to the next provider on error.
+
+    Args:
+        input_path: Input Office file to convert.
+        output_path: Output PDF file path.
+        providers: List of providers to try in order.
+        force: If True, bypass HTTP cache (use fresh API calls).
+
+    Returns:
+        ConversionResult with output file path, provider name, cache status, and credits used.
+
+    Raises:
+        AllProvidersFailedError: When all providers fail conversion.
+    """
+    from pdf_remote_converter.http import create_uncached_client
+
+    # If force flag is set, use uncached HTTP client for all providers
+    if force:
+        for provider in providers:
+            provider.http_client = create_uncached_client()
+
     errors: list[tuple[str, Exception]] = []
     for provider in providers:
         try:

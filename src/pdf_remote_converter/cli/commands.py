@@ -52,9 +52,6 @@ def convert(
             typer.echo(f"Error: {exc}", err=True)
             raise typer.Exit(1) from exc
 
-    if force:
-        logger.warning("--force: Bypassing HTTP cache is not yet implemented")
-
     try:
         result = convert_with_failover(Path(input_file), Path(output_file), providers, force=force)
         typer.echo(f"Converted to {output_file} using {result.provider}")
