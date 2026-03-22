@@ -63,13 +63,14 @@ def temp_output_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture
-def provider_settings() -> ProviderSettings:
+def provider_settings(cache: pytest.Cache) -> ProviderSettings:
     """Return mocked provider settings for tests."""
+    cache_dir = Path(str(cache.mkdir("provider-settings")))
     return ProviderSettings(
         cloudconvert_api_key="cloud-key",
         adobe_client_id=None,
         zamzar_api_key="zamzar-key",
         api_key="generic-key",
-        cache_dir=Path("tests/test-cache"),
+        cache_dir=cache_dir,
         default_provider="cloudconvert",
     )
