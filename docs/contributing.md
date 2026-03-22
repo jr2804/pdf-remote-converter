@@ -1,5 +1,5 @@
----
-title: Contributing
----
+______________________________________________________________________
 
---8<-- "CONTRIBUTING.md"
+## title: Contributing
+
+--8\<-- "CONTRIBUTING.md"
