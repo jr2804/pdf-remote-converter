@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from hishel import CacheOptions, Controller, SpecificationPolicy
+from hishel import CacheOptions, SpecificationPolicy, SyncSqliteStorage
 from hishel.httpx import SyncCacheClient
-from hishel.storages import SyncSqliteStorage
 
 
 def create_cached_client(cache_dir: Path | None = None) -> SyncCacheClient:
@@ -14,11 +13,12 @@ def create_cached_client(cache_dir: Path | None = None) -> SyncCacheClient:
     resolved_cache_dir = cache_dir or Path("~/.cache/pdf-remote-converter").expanduser()
     resolved_cache_dir.mkdir(parents=True, exist_ok=True)
 
-    controller = Controller(
-        cacheable_methods=["GET", "POST"],
-        cacheable_status_codes=[200, 201],
+    policy = SpecificationPolicy(
+        cache_options=CacheOptions(
+            shared=True,
+            supported_methods=["GET", "POST"],
+        )
     )
-    policy = SpecificationPolicy(cache_options=CacheOptions(always_cache=True))
-    storage = SyncSqliteStorage(resolved_cache_dir / "http_cache.sqlite")
+    storage = SyncSqliteStorage(database_path=resolved_cache_dir / "http_cache.sqlite")
 
-    return SyncCacheClient(storage=storage, controller=controller, policy=policy)
+    return SyncCacheClient(storage=storage, policy=policy)

@@ -15,6 +15,10 @@ from pdf_remote_converter.exceptions import (
 from pdf_remote_converter.providers.adobe import AdobeProvider
 
 
+class MockAsset:
+    """Mock Asset class for testing."""
+
+
 class DummyResultResource:
     """Minimal resource wrapper for Adobe SDK result."""
 
@@ -66,10 +70,11 @@ def test_adobe_convert_success(tmp_path: Path) -> None:
     with (
         mock.patch("pdf_remote_converter.providers.adobe.PDFServices") as pdf_services,
         mock.patch("pdf_remote_converter.providers.adobe.ServicePrincipalCredentials") as credentials,
+        mock.patch("pdf_remote_converter.providers.adobe.CreatePDFJob"),
     ):
         credentials.return_value = object()
         pdf_instance = pdf_services.return_value
-        pdf_instance.upload.return_value = object()
+        pdf_instance.upload.return_value = mock.MagicMock()
         pdf_instance.submit.return_value = "polling-url"
         pdf_instance.get_job_result.return_value = dummy_result
 
@@ -95,10 +100,11 @@ def test_adobe_convert_failure_quota(tmp_path: Path) -> None:
             "pdf_remote_converter.providers.adobe.ServiceUsageException",
             new=RuntimeError,
         ),
+        mock.patch("pdf_remote_converter.providers.adobe.CreatePDFJob"),
     ):
         credentials.return_value = object()
         pdf_instance = pdf_services.return_value
-        pdf_instance.upload.return_value = object()
+        pdf_instance.upload.return_value = mock.MagicMock()
         pdf_instance.submit.side_effect = RuntimeError("Quota exceeded")
 
         provider = _build_provider()

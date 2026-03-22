@@ -16,8 +16,8 @@ from adobe.pdfservices.operation.io.stream_asset import StreamAsset
 from adobe.pdfservices.operation.pdf_services import PDFServices
 from adobe.pdfservices.operation.pdf_services_media_type import PDFServicesMediaType
 from adobe.pdfservices.operation.pdfjobs.jobs.create_pdf_job import CreatePDFJob
-from adobe.pdfservices.operation.pdfjobs.results.create_pdf_job_result import (
-    CreatePDFJobResult,
+from adobe.pdfservices.operation.pdfjobs.result.create_pdf_result import (
+    CreatePDFResult as CreatePDFJobResult,
 )
 from hishel.httpx import SyncCacheClient
 
@@ -66,8 +66,8 @@ class AdobeProvider(AbstractProvider):
             credentials = ServicePrincipalCredentials(client_id=self.client_id, client_secret=self.client_secret)
             pdf_services = PDFServices(credentials=credentials)
             media_type = self._media_type_for_format(input_format)
-            input_stream = StreamAsset(input_path.read_bytes())
-            input_asset = pdf_services.upload(input_stream=input_stream, mime_type=media_type)
+            input_stream = StreamAsset(input_path.read_bytes(), mime_type=media_type.value)
+            input_asset = pdf_services.upload(input_stream=input_stream)
 
             job = CreatePDFJob(input_asset=input_asset)
             polling_url = pdf_services.submit(job)
