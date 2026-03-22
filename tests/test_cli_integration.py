@@ -1,0 +1,290 @@
+"""Tests for PDF Remote Converter CLI integration."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Never
+
+from conftest import MockProvider
+from typer.testing import CliRunner
+
+from pdf_remote_converter.cli.app import app
+from pdf_remote_converter.providers.models import ConversionResult
+
+runner = CliRunner()
+
+
+def test_cli_convert_success(tmp_path: Path, monkeypatch) -> None:
+    """Test successful CLI conversion with configured provider."""
+    input_file = tmp_path / "sample.docx"
+    input_file.write_text("test content", encoding="utf-8")
+    output_file = tmp_path / "output.pdf"
+
+    def mock_get_configured(settings):
+        return [MockProvider()]
+
+    def mock_convert_with_failover(input_path, output_path, providers, force=False):
+        output_path.write_bytes(b"%PDF-1.4")
+        return ConversionResult(
+            output_path=output_path,
+            provider="mock",
+            from_cache=False,
+            credits_used=1,
+        )
+
+    monkeypatch.setenv("CLOUDCONVERT_API_KEY", "test-key")
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.get_configured_providers",
+        mock_get_configured,
+    )
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.convert_with_failover",
+        mock_convert_with_failover,
+    )
+
+    result = runner.invoke(app, ["convert", str(input_file), str(output_file)])
+
+    assert result.exit_code == 0
+    assert "Converted to" in result.stdout
+    assert "mock" in result.stdout
+    assert output_file.exists()
+
+
+def test_cli_no_provider_configured(tmp_path: Path, monkeypatch) -> None:
+    """Test CLI error when no providers are configured."""
+    input_file = tmp_path / "sample.docx"
+    input_file.write_text("test", encoding="utf-8")
+    output_file = tmp_path / "output.pdf"
+
+    # Clear all provider env vars
+    monkeypatch.delenv("CLOUDCONVERT_API_KEY", raising=False)
+    monkeypatch.delenv("ADOBE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("ZAMZAR_API_KEY", raising=False)
+    monkeypatch.delenv("PDF_REMOTE_CONVERTER_API_KEY", raising=False)
+
+    result = runner.invoke(app, ["convert", str(input_file), str(output_file)])
+
+    assert result.exit_code == 1
+    # Error output goes to stderr
+    output = result.stdout + result.stderr
+    assert "Error" in output
+
+
+def test_cli_provider_auth_error(tmp_path: Path, monkeypatch) -> None:
+    """Test CLI error handling for authentication failures."""
+    input_file = tmp_path / "sample.docx"
+    input_file.write_text("test", encoding="utf-8")
+    output_file = tmp_path / "output.pdf"
+
+    def mock_get_configured(settings):
+        return [MockProvider()]
+
+    def mock_convert_fail(input_path, output_path, providers, force=False) -> Never:
+        from pdf_remote_converter.exceptions import AuthenticationError
+
+        raise AuthenticationError("Mock auth failed")
+
+    monkeypatch.setenv("CLOUDCONVERT_API_KEY", "bad-key")
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.get_configured_providers",
+        mock_get_configured,
+    )
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.convert_with_failover",
+        mock_convert_fail,
+    )
+
+    result = runner.invoke(app, ["convert", str(input_file), str(output_file)])
+
+    assert result.exit_code == 1
+    # Error output goes to stderr
+    output = result.stdout + result.stderr
+    assert "Error" in output
+
+
+def test_cli_cache_hit(tmp_path: Path, monkeypatch) -> None:
+    """Test CLI reports cache hit when applicable."""
+    input_file = tmp_path / "sample.docx"
+    input_file.write_text("cached content", encoding="utf-8")
+    output_file = tmp_path / "output.pdf"
+
+    def mock_get_configured(settings):
+        return [MockProvider()]
+
+    def mock_convert_cached(input_path, output_path, providers, force=False):
+        output_path.write_bytes(b"%PDF-cached")
+        return ConversionResult(
+            output_path=output_path,
+            provider="mock",
+            from_cache=True,  # Indicate this came from cache
+            credits_used=0,
+        )
+
+    monkeypatch.setenv("CLOUDCONVERT_API_KEY", "test-key")
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.get_configured_providers",
+        mock_get_configured,
+    )
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.convert_with_failover",
+        mock_convert_cached,
+    )
+
+    result = runner.invoke(app, ["convert", str(input_file), str(output_file)])
+
+    assert result.exit_code == 0
+    assert "from cache" in result.stdout
+
+
+def test_cli_verbose_logging(tmp_path: Path, monkeypatch) -> None:
+    """Test CLI --verbose flag enables debug logging."""
+    input_file = tmp_path / "sample.docx"
+    input_file.write_text("test", encoding="utf-8")
+    output_file = tmp_path / "output.pdf"
+
+    verbose_called = False
+
+    def mock_setup_logging(verbose) -> None:
+        nonlocal verbose_called
+        verbose_called = verbose
+
+    def mock_get_configured(settings):
+        return [MockProvider()]
+
+    def mock_convert_with_failover(input_path, output_path, providers, force=False):
+        output_path.write_bytes(b"%PDF")
+        return ConversionResult(
+            output_path=output_path,
+            provider="mock",
+            from_cache=False,
+            credits_used=1,
+        )
+
+    monkeypatch.setenv("CLOUDCONVERT_API_KEY", "test-key")
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.setup_logging",
+        mock_setup_logging,
+    )
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.get_configured_providers",
+        mock_get_configured,
+    )
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.convert_with_failover",
+        mock_convert_with_failover,
+    )
+
+    result = runner.invoke(
+        app,
+        ["convert", "--verbose", str(input_file), str(output_file)],
+    )
+
+    assert result.exit_code == 0
+    assert verbose_called is True
+
+
+def test_cli_force_flag(tmp_path: Path, monkeypatch) -> None:
+    """Test CLI --force flag bypasses cache."""
+    input_file = tmp_path / "sample.docx"
+    input_file.write_text("test", encoding="utf-8")
+    output_file = tmp_path / "output.pdf"
+
+    force_flag_received = False
+
+    def mock_get_configured(settings):
+        return [MockProvider()]
+
+    def mock_convert_with_failover(input_path, output_path, providers, force=False):
+        nonlocal force_flag_received
+        force_flag_received = force
+        output_path.write_bytes(b"%PDF")
+        return ConversionResult(
+            output_path=output_path,
+            provider="mock",
+            from_cache=False,
+            credits_used=1,
+        )
+
+    monkeypatch.setenv("CLOUDCONVERT_API_KEY", "test-key")
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.get_configured_providers",
+        mock_get_configured,
+    )
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.convert_with_failover",
+        mock_convert_with_failover,
+    )
+
+    result = runner.invoke(
+        app,
+        ["convert", "--force", str(input_file), str(output_file)],
+    )
+
+    assert result.exit_code == 0
+    assert force_flag_received is True
+
+
+def test_cli_explicit_provider(tmp_path: Path, monkeypatch) -> None:
+    """Test CLI --provider flag selects specific provider."""
+    input_file = tmp_path / "sample.docx"
+    input_file.write_text("test", encoding="utf-8")
+    output_file = tmp_path / "output.pdf"
+
+    selected_provider = None
+
+    def mock_get_configured(settings):
+        return [MockProvider(name="cloudconvert"), MockProvider(name="adobe")]
+
+    def mock_select_provider(preferred, settings):
+        nonlocal selected_provider
+        selected_provider = preferred
+        return MockProvider(name=preferred)
+
+    def mock_convert_with_failover(input_path, output_path, providers, force=False):
+        output_path.write_bytes(b"%PDF")
+        return ConversionResult(
+            output_path=output_path,
+            provider=providers[0].name,
+            from_cache=False,
+            credits_used=1,
+        )
+
+    monkeypatch.setenv("CLOUDCONVERT_API_KEY", "test-key")
+    monkeypatch.setenv("ADOBE_CLIENT_ID", "adobe-id")
+    monkeypatch.setenv("ADOBE_CLIENT_SECRET", "adobe-secret")
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.get_configured_providers",
+        mock_get_configured,
+    )
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.select_provider",
+        mock_select_provider,
+    )
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.convert_with_failover",
+        mock_convert_with_failover,
+    )
+
+    result = runner.invoke(
+        app,
+        ["convert", "--provider", "adobe", str(input_file), str(output_file)],
+    )
+
+    assert result.exit_code == 0
+    assert selected_provider == "adobe"
+
+
+def test_cli_help() -> None:
+    """Test CLI help text is displayed correctly."""
+    result = runner.invoke(app, ["--help"])
+
+    assert result.exit_code == 0
+    assert "Converts MS Office documents" in result.stdout
+
+
+def test_cli_convert_help() -> None:
+    """Test convert command help text is available."""
+    result = runner.invoke(app, ["convert", "--help"])
+
+    assert result.exit_code == 0
+    assert "Input Office file" in result.stdout or "help" in result.stdout.lower()

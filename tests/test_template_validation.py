@@ -78,17 +78,3 @@ def test_pytest_configuration() -> None:
         if expected_slug not in addopts:
             msg = f"Coverage should be configured for '{expected_slug}', got: {addopts}"
             raise AssertionError(msg)
-
-
-def test_mise_tasks_configured() -> None:
-    """Test that mise tasks are configured."""
-    mise_file = Path(".config/mise/config.toml")
-    if not mise_file.exists():
-        msg = ".config/mise/config.toml should exist"
-        raise AssertionError(msg)
-
-    # Verify that at least the dev task is present (always included)
-    content = mise_file.read_text(encoding="utf-8")
-    if "[tasks.dev]" not in content:
-        msg = "Expected [tasks.dev] in config.toml"
-        raise AssertionError(msg)

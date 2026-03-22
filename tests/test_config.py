@@ -1,0 +1,81 @@
+"""Tests for configuration validation."""
+
+from __future__ import annotations
+
+import pytest
+from pydantic import ValidationError
+
+from pdf_remote_converter.config import ProviderSettings
+
+
+def test_adobe_requires_both_credentials() -> None:
+    """Test Adobe credentials validation - both required."""
+    with pytest.raises(ValidationError, match="Adobe requires both"):
+        ProviderSettings(adobe_client_id="id", adobe_client_secret=None)
+
+
+def test_adobe_secret_without_id_fails() -> None:
+    """Test Adobe secret without ID fails validation."""
+    with pytest.raises(ValidationError, match="Adobe requires both"):
+        ProviderSettings(adobe_client_id=None, adobe_client_secret="secret")
+
+
+def test_adobe_credentials_valid_when_both_present() -> None:
+    """Test Adobe credentials are valid when both are configured."""
+    settings = ProviderSettings(
+        adobe_client_id="test-id",
+        adobe_client_secret="test-secret",
+    )
+    creds = settings.get_adobe_credentials()
+    assert creds == ("test-id", "test-secret")
+
+
+def test_config_with_cloudconvert_key() -> None:
+    """Test configuration with CloudConvert API key."""
+    settings = ProviderSettings(cloudconvert_api_key="cc-key")
+    assert settings.get_api_key("cloudconvert") == "cc-key"
+
+
+def test_config_with_zamzar_key() -> None:
+    """Test configuration with Zamzar API key."""
+    settings = ProviderSettings(zamzar_api_key="zm-key")
+    assert settings.get_api_key("zamzar") == "zm-key"
+
+
+def test_config_fallback_api_key(monkeypatch) -> None:
+    """Test fallback to generic API key when provider-specific not set."""
+    monkeypatch.setenv("PDF_REMOTE_CONVERTER_API_KEY", "generic-key")
+    settings = ProviderSettings()
+    assert settings.get_api_key("cloudconvert") == "generic-key"
+    assert settings.get_api_key("zamzar") == "generic-key"
+
+
+def test_config_provider_specific_overrides_fallback() -> None:
+    """Test provider-specific key overrides generic fallback."""
+    settings = ProviderSettings(
+        cloudconvert_api_key="cc-key",
+        api_key="generic-key",
+    )
+    assert settings.get_api_key("cloudconvert") == "cc-key"
+
+
+def test_config_cache_dir_default() -> None:
+    """Test cache directory has sensible default."""
+    settings = ProviderSettings()
+    assert ".cache" in str(settings.cache_dir)
+    assert "pdf-remote-converter" in str(settings.cache_dir)
+
+
+def test_config_cache_dir_custom(monkeypatch) -> None:
+    """Test custom cache directory path."""
+    custom_dir = "/tmp/test-cache"
+    monkeypatch.setenv("PDF_REMOTE_CONVERTER_CACHE_DIR", custom_dir)
+    settings = ProviderSettings()
+    # Compare using resolve() to handle path normalization across platforms
+    assert str(settings.cache_dir).replace("\\", "/").endswith("tmp/test-cache")
+
+
+def test_config_default_provider() -> None:
+    """Test default provider is cloudconvert."""
+    settings = ProviderSettings()
+    assert settings.default_provider == "cloudconvert"
