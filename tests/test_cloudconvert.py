@@ -27,6 +27,12 @@ class DummyClient:
             raise AssertionError(msg)
         return self._responses.pop(0)
 
+    def get(self, url: str, **kwargs: object) -> httpx.Response:
+        if not self._responses:
+            msg = f"Unexpected GET request: {url}"
+            raise AssertionError(msg)
+        return self._responses.pop(0)
+
 
 def test_cloudconvert_provider_initialization() -> None:
     """Ensure CloudConvert provider initializes with defaults."""
@@ -80,7 +86,7 @@ def test_cloudconvert_convert_success(tmp_path: Path) -> None:
             }
         },
     )
-    download_response = httpx.Response(200, content=b"%PDF")
+    download_response = httpx.Response(200, content=b"%PDF", request=httpx.Request("GET", "https://download"))
 
     client = DummyClient([create_response, upload_response, poll_response, download_response])
     provider = CloudConvertProvider(api_key="token", http_client=client)

@@ -18,6 +18,9 @@ from pdf_remote_converter.providers.adobe import AdobeProvider
 class MockAsset:
     """Mock Asset class for testing."""
 
+    def __init__(self) -> None:
+        self.asset_id = "mock-asset-id"
+
 
 class DummyResultResource:
     """Minimal resource wrapper for Adobe SDK result."""
@@ -32,16 +35,32 @@ class DummyStreamAsset:
     def __init__(self, data: bytes) -> None:
         self._data = data
 
-    def read(self) -> bytes:
+    def get_input_stream(self) -> bytes:
         """Return stream data."""
         return self._data
 
 
-class DummyJobResult:
-    """Minimal job result wrapper for Adobe SDK result."""
+class DummyCreatePDFResult:
+    """Minimal CreatePDFResult wrapper for Adobe SDK."""
 
     def __init__(self, data: bytes) -> None:
-        self.resource = DummyResultResource(data)
+        self._asset = MockAsset()
+        self._data = data
+
+    def get_asset(self) -> MockAsset:
+        """Return the asset."""
+        return self._asset
+
+
+class DummyPDFServicesResponse:
+    """Minimal PDFServicesResponse wrapper for Adobe SDK."""
+
+    def __init__(self, data: bytes) -> None:
+        self._result = DummyCreatePDFResult(data)
+
+    def get_result(self) -> DummyCreatePDFResult:
+        """Return the job result."""
+        return self._result
 
 
 def _build_provider() -> AdobeProvider:
@@ -65,7 +84,7 @@ def test_adobe_convert_success(tmp_path: Path) -> None:
     input_path.write_text("hello", encoding="utf-8")
     output_path = tmp_path / "output.pdf"
 
-    dummy_result = DummyJobResult(b"%PDF")
+    dummy_response = DummyPDFServicesResponse(b"%PDF")
 
     with (
         mock.patch("pdf_remote_converter.providers.adobe.PDFServices") as pdf_services,
@@ -76,7 +95,8 @@ def test_adobe_convert_success(tmp_path: Path) -> None:
         pdf_instance = pdf_services.return_value
         pdf_instance.upload.return_value = mock.MagicMock()
         pdf_instance.submit.return_value = "polling-url"
-        pdf_instance.get_job_result.return_value = dummy_result
+        pdf_instance.get_job_result.return_value = dummy_response
+        pdf_instance.get_content.return_value = DummyStreamAsset(b"%PDF")
 
         provider = _build_provider()
         result = provider.convert(input_path, output_path)
