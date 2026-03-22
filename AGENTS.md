@@ -57,8 +57,8 @@ Notes:
 - All imports must be at the top of the file (PLC0415 is enforced)
 - Import order (enforced by ruff/isort):
   1. Standard library
-  2. Third-party packages
-  3. First-party (`pdf_remote_converter`)
+  1. Third-party packages
+  1. First-party (`pdf_remote_converter`)
 - Known first-party package: `pdf_remote_converter`
 
 ### Type Annotations
@@ -129,8 +129,8 @@ class ProviderBackend(Protocol):
 ### Provider Preference Order
 
 1. CloudConvert (default, 10/day free tier)
-2. Adobe PDF Services (500/month free tier)
-3. Zamzar (100/month free tier, 1MB limit)
+1. Adobe PDF Services (500/month free tier)
+1. Zamzar (100/month free tier, 1MB limit)
 
 ### Failover Behavior
 
