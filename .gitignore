@@ -26,3 +26,4 @@ uv.lock
 .copier-answers.yml
 .vscode/mcp.json
 opencode.json
+.coverage
