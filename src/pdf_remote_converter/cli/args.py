@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -9,48 +10,15 @@ import typer
 # Application name for environment variables
 APP_NAME_UPPERCASE = "PDF_REMOTE_CONVERTER"
 
-# Global options
-
-OutputFile = Annotated[
+InputFile = Annotated[Path, typer.Argument(help="Input Office file to convert")]
+OutputFile = Annotated[Path, typer.Option("--output", "-o", help="Output PDF file")]
+Provider = Annotated[
     str | None,
-    typer.Option(
-        "--output-file",
-        "-o",
-        help="Path to output file",
-        envvar=f"{APP_NAME_UPPERCASE}_OUTPUT_FILE",
-    ),
+    typer.Option("--provider", "-p", help="Provider: cloudconvert, adobe, zamzar"),
 ]
-
-Cache = Annotated[
+ApiKey = Annotated[str | None, typer.Option("--api-key", help="API key for provider")]
+Force = Annotated[
     bool,
-    typer.Option(
-        "--cache/--no-cache",
-        help="Enable or disable caching",
-        envvar=f"{APP_NAME_UPPERCASE}_CACHE",
-    ),
+    typer.Option("--force/--no-force", help="Force fresh conversion (skip cache)"),
 ]
-
-# Command-specific arguments
-
-NameArg = Annotated[
-    str,
-    typer.Argument(help="Name to greet"),
-]
-
-InputFileArg = Annotated[
-    typer.FileText | None,
-    typer.Option(
-        "--input-file",
-        help="File containing names to greet (one per line)",
-    ),
-]
-
-NumberArg1 = Annotated[
-    float,
-    typer.Argument(help="First number"),
-]
-
-NumberArg2 = Annotated[
-    float,
-    typer.Argument(help="Second number"),
-]
+Verbose = Annotated[bool, typer.Option("--verbose", "-v", help="Enable verbose output")]

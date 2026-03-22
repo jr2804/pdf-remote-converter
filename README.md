@@ -135,10 +135,10 @@ See the [LICENSE](LICENSE) file for details.
 ## Contributing
 
 1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run quality checks: `mise all`
-5. Submit a pull request
+1. Create a feature branch
+1. Make your changes
+1. Run quality checks: `mise all`
+1. Submit a pull request
 
 ## Support
 

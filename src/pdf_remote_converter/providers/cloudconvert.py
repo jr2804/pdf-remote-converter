@@ -1,0 +1,216 @@
+"""CloudConvert provider implementation."""
+
+from __future__ import annotations
+
+import time
+from pathlib import Path
+from typing import Any
+
+import httpx
+from hishel.httpx import SyncCacheClient
+
+from pdf_remote_converter.exceptions import (
+    AuthenticationError,
+    ConversionError,
+    InvalidFormatError,
+    ProviderUnavailableError,
+    QuotaExceededError,
+    RateLimitError,
+)
+from pdf_remote_converter.http import create_cached_client
+from pdf_remote_converter.providers.base import AbstractProvider
+from pdf_remote_converter.providers.models import ConversionResult
+
+
+class CloudConvertProvider(AbstractProvider):
+    """CloudConvert API implementation."""
+
+    BASE_URL = "https://api.cloudconvert.com"
+
+    def __init__(self, api_key: str, http_client: SyncCacheClient | None = None) -> None:
+        """Initialize CloudConvert provider with API key and HTTP client."""
+        self.api_key = api_key
+        self.http_client = http_client or create_cached_client()
+        self.supported_formats = {"doc", "docx", "xls", "xlsx", "ppt", "pptx"}
+        self.monthly_quota = 300
+        self.quota_remaining = self.monthly_quota
+        self.name = "cloudconvert"
+
+    def is_healthy(self) -> bool:
+        """Return True when the provider is available and configured."""
+        return bool(self.api_key) and self.quota_remaining > 0
+
+    def convert(self, input_path: Path, output_path: Path) -> ConversionResult:
+        """Convert the input Office document to PDF using CloudConvert."""
+        input_format = input_path.suffix.lstrip(".").lower()
+        if input_format not in self.supported_formats:
+            raise InvalidFormatError(f"Format '{input_format}' is not supported by CloudConvert.")
+
+        job_payload = {
+            "tasks": {
+                "import-my-file": {"operation": "import/upload"},
+                "convert-my-file": {
+                    "operation": "convert",
+                    "input": "import-my-file",
+                    "output_format": "pdf",
+                },
+                "export-my-file": {
+                    "operation": "export/url",
+                    "input": "convert-my-file",
+                },
+            }
+        }
+
+        create_response = self._request_json(
+            "POST",
+            f"{self.BASE_URL}/v2/jobs",
+            json=job_payload,
+        )
+        create_data = self._extract_data(create_response)
+        job_id = create_data.get("id")
+        if not job_id:
+            raise ConversionError("CloudConvert job creation did not return a job id.")
+
+        tasks = self._normalize_tasks(create_data.get("tasks"))
+        import_task = self._find_task(tasks, "import/upload")
+        if not import_task:
+            raise ConversionError("CloudConvert import task not found in job response.")
+
+        upload_form = (import_task.get("result") or {}).get("form")
+        if not upload_form or "url" not in upload_form:
+            raise ConversionError("CloudConvert upload form missing from response.")
+
+        self._upload_file(upload_form, input_path)
+
+        export_task = self._poll_job(job_id)
+        download_url = self._extract_download_url(export_task)
+        download_response = self._request_raw("GET", download_url)
+        output_path.write_bytes(download_response.content)
+
+        from_cache = bool(create_response.extensions.get("from_cache"))
+        return ConversionResult(
+            output_path=output_path,
+            provider=self.name,
+            from_cache=from_cache,
+            credits_used=1,
+        )
+
+    def _headers(self) -> dict[str, str]:
+        """Return default headers for CloudConvert requests."""
+        return {"Authorization": f"Bearer {self.api_key}"}
+
+    def _request_json(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        """Send a JSON request and return the response."""
+        response = self._request_raw(method, url, **kwargs)
+        return response
+
+    def _request_raw(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        """Send a request and return the raw response."""
+        headers = kwargs.pop("headers", {})
+        merged_headers = {**self._headers(), **headers}
+        response = self.http_client.request(method, url, headers=merged_headers, **kwargs)
+        self._raise_for_status(response)
+        return response
+
+    def _raise_for_status(self, response: httpx.Response) -> None:
+        """Raise provider-specific errors for failed responses."""
+        status_code = response.status_code
+        if status_code < 400:
+            return
+
+        if status_code == 401:
+            raise AuthenticationError("CloudConvert authentication failed.")
+        if status_code == 402:
+            raise QuotaExceededError("CloudConvert quota exceeded.")
+        if status_code == 429:
+            raise RateLimitError("CloudConvert rate limit exceeded.")
+        if status_code == 503:
+            raise ProviderUnavailableError("CloudConvert service unavailable.")
+
+        message = self._error_message(response)
+        if "quota" in message.lower() or "credit" in message.lower():
+            raise QuotaExceededError(message)
+        raise ConversionError(message)
+
+    def _upload_file(self, upload_form: dict[str, Any], input_path: Path) -> None:
+        """Upload the input file to the CloudConvert import task."""
+        url = upload_form.get("url")
+        if not url:
+            raise ConversionError("CloudConvert upload URL missing from form.")
+        parameters = upload_form.get("parameters") or {}
+        file_payload = {"file": (input_path.name, input_path.read_bytes())}
+        response = self._request_raw("POST", url, data=parameters, files=file_payload)
+        if response.status_code >= 400:
+            raise ConversionError("CloudConvert upload failed.")
+
+    def _poll_job(self, job_id: str) -> dict[str, Any]:
+        """Poll the job status until completion and return export task."""
+        poll_url = f"{self.BASE_URL}/v2/jobs/{job_id}"
+        for _ in range(60):
+            response = self._request_json("GET", poll_url)
+            job_data = self._extract_data(response)
+            status = job_data.get("status")
+            tasks = self._normalize_tasks(job_data.get("tasks"))
+            if status == "finished":
+                export_task = self._find_task(tasks, "export/url")
+                if not export_task:
+                    raise ConversionError("CloudConvert export task missing in job result.")
+                return export_task
+            if status in {"error", "failed"}:
+                raise ConversionError("CloudConvert job failed during processing.")
+            time.sleep(1)
+        raise ConversionError("CloudConvert job polling timed out.")
+
+    @staticmethod
+    def _error_message(response: httpx.Response) -> str:
+        """Extract an error message from the response."""
+        try:
+            payload = response.json()
+        except ValueError:
+            return f"CloudConvert request failed with status {response.status_code}."
+        message = payload.get("message") or payload.get("error")
+        if message:
+            return str(message)
+        return f"CloudConvert request failed with status {response.status_code}."
+
+    @staticmethod
+    def _extract_data(response: httpx.Response) -> dict[str, Any]:
+        """Return the data payload from a CloudConvert response."""
+        try:
+            payload = response.json()
+        except ValueError as exc:
+            raise ConversionError("CloudConvert response was not valid JSON.") from exc
+        data = payload.get("data")
+        if not isinstance(data, dict):
+            raise ConversionError("CloudConvert response missing data payload.")
+        return data
+
+    @staticmethod
+    def _normalize_tasks(tasks: Any) -> list[dict[str, Any]]:
+        """Normalize tasks into a list of task dictionaries."""
+        if isinstance(tasks, list):
+            return [task for task in tasks if isinstance(task, dict)]
+        if isinstance(tasks, dict):
+            return [task for task in tasks.values() if isinstance(task, dict)]
+        return []
+
+    @staticmethod
+    def _find_task(tasks: list[dict[str, Any]], operation: str) -> dict[str, Any] | None:
+        """Find a task by its operation type."""
+        for task in tasks:
+            if task.get("operation") == operation:
+                return task
+        return None
+
+    @staticmethod
+    def _extract_download_url(export_task: dict[str, Any]) -> str:
+        """Extract the download URL from the export task result."""
+        result = export_task.get("result") or {}
+        files = result.get("files") or []
+        if not files:
+            raise ConversionError("CloudConvert export result missing files.")
+        first_file = files[0]
+        url = first_file.get("url") if isinstance(first_file, dict) else None
+        if not url:
+            raise ConversionError("CloudConvert export file URL missing.")
+        return str(url)

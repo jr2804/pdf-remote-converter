@@ -1,0 +1,42 @@
+"""Configuration settings for PDF Remote Converter."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ProviderSettings(BaseSettings):
+    """API credentials and application settings loaded from environment variables."""
+
+    model_config = SettingsConfigDict(env_prefix="", case_sensitive=False)
+
+    cloudconvert_api_key: str | None = None
+    adobe_client_id: str | None = None
+    adobe_client_secret: str | None = None
+    zamzar_api_key: str | None = None
+    api_key: str | None = Field(default=None, validation_alias="PDF_REMOTE_CONVERTER_API_KEY")
+    cache_dir: Path = Field(
+        default=Path("~/.cache/pdf-remote-converter").expanduser(),
+        validation_alias="PDF_REMOTE_CONVERTER_CACHE_DIR",
+    )
+    default_provider: str = Field(
+        default="cloudconvert",
+        validation_alias="PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER",
+    )
+
+    def get_api_key(self, provider: str) -> str | None:
+        """Return the provider-specific API key or the generic fallback."""
+        normalized = provider.lower()
+        if normalized == "adobe":
+            return None
+        key = getattr(self, f"{normalized}_api_key", None)
+        return key or self.api_key
+
+    def get_adobe_credentials(self) -> tuple[str, str] | None:
+        """Return Adobe client credentials if both values are configured."""
+        if self.adobe_client_id and self.adobe_client_secret:
+            return (self.adobe_client_id, self.adobe_client_secret)
+        return None

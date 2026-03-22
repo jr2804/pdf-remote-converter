@@ -2,58 +2,64 @@
 
 from __future__ import annotations
 
+import logging
+from pathlib import Path
+
 import typer
 
 from pdf_remote_converter.cli import args
 from pdf_remote_converter.cli.app import app
+from pdf_remote_converter.config import ProviderSettings
+from pdf_remote_converter.logging import setup_logging
+from pdf_remote_converter.router import (
+    convert_with_failover,
+    get_configured_providers,
+    select_provider,
+)
+
+logger = logging.getLogger(__name__)
 
 # Application name for environment variables
 APP_NAME_UPPERCASE = "PDF_REMOTE_CONVERTER"
 
-# Default command (runs when no command provided)
 
 @app.command()
-def default() -> None:
-    """Default command showing welcome message."""
-    typer.echo(f"Welcome to PDF Remote Converter!")
-    typer.echo("Use --help to see available commands.")
-
-# Greet command
-
-@app.command()
-def greet(
-    name: args.NameArg,
-    input_file: args.InputFileArg = None,
-    output_file: args.OutputFile = None,
-    cache: args.Cache = True,
+def convert(
+    input_file: args.InputFile,
+    output_file: args.OutputFile,
+    provider: args.Provider = None,
+    api_key: args.ApiKey = None,
+    force: args.Force = False,
+    verbose: args.Verbose = False,
 ) -> None:
-    """Greet a person by name."""
-    if input_file:
-        # Read names from file
-        names = [line.strip() for line in input_file if line.strip()]
-        for n in names:
-            typer.echo(f"Hello, {n}!")
-    else:
-        typer.echo(f"Hello, {name}!")
+    """Convert Office document to PDF using configured providers."""
+    setup_logging(verbose)
 
-    # Show option values (for demonstration)
-    if output_file:
-        typer.echo(f"Output file: {output_file}")
-    typer.echo(f"Cache: {'enabled' if cache else 'disabled'}")
+    settings = ProviderSettings()
+    if api_key:
+        settings.api_key = api_key
+    providers = get_configured_providers(settings)
 
-# Add command
+    if not providers:
+        typer.echo("Error: No providers configured. Set at least one API key.", err=True)
+        raise typer.Exit(1)
 
-@app.command()
-def add(
-    number1: args.NumberArg1,
-    number2: args.NumberArg2,
-    output_file: args.OutputFile = None,
-) -> None:
-    """Add two numbers together."""
-    result = number1 + number2
-    typer.echo(f"The sum of {number1} and {number2} is {result}")
+    if provider:
+        try:
+            selected = select_provider(provider, settings)
+            providers = [selected]
+        except Exception as exc:
+            typer.echo(f"Error: {exc}", err=True)
+            raise typer.Exit(1) from exc
 
-    if output_file:
-        with open(output_file, "w") as f:
-            f.write(str(result))
-        typer.echo(f"Result written to {output_file}")
+    if force:
+        logger.warning("--force: Bypassing HTTP cache is not yet implemented")
+
+    try:
+        result = convert_with_failover(Path(input_file), Path(output_file), providers, force=force)
+        typer.echo(f"Converted to {output_file} using {result.provider}")
+        if result.from_cache:
+            typer.echo("(from cache)")
+    except Exception as exc:
+        typer.echo(f"Error: {exc}", err=True)
+        raise typer.Exit(1) from exc

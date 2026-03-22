@@ -24,3 +24,5 @@ uv.lock
 
 # Copier answers (regenerated on update)
 .copier-answers.yml
+.vscode/mcp.json
+opencode.json
