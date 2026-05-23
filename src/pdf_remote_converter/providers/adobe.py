@@ -41,6 +41,8 @@ class AdobeProvider(AbstractProvider):
         client_id: str,
         client_secret: str,
         http_client: SyncCacheClient | None = None,
+        *,
+        poll_timeout: int = 120,
     ) -> None:
         """Initialize Adobe provider with credentials and HTTP client."""
         self.client_id = client_id
@@ -50,6 +52,7 @@ class AdobeProvider(AbstractProvider):
         self.monthly_quota = 500
         self.quota_remaining = self.monthly_quota
         self.name = "adobe"
+        self.poll_timeout = poll_timeout
 
     def is_healthy(self) -> bool:
         """Return True when the provider is available and configured."""

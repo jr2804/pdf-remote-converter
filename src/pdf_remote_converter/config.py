@@ -26,6 +26,11 @@ class ProviderSettings(BaseSettings):
         default="cloudconvert",
         validation_alias="PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER",
     )
+    poll_timeout: int = Field(
+        default=120,
+        validation_alias="PDF_REMOTE_CONVERTER_POLL_TIMEOUT",
+        description="Max seconds to wait for a remote conversion job to complete",
+    )
 
     def get_api_key(self, provider: str) -> str | None:
         """Return the provider-specific API key or the generic fallback."""

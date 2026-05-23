@@ -28,7 +28,7 @@ class ZamzarProvider(AbstractProvider):
     BASE_URL = "https://api.zamzar.com/v1"
     MAX_FILE_SIZE = 1 * 1024 * 1024  # 1MB free tier limit
 
-    def __init__(self, api_key: str, http_client: SyncCacheClient | None = None) -> None:
+    def __init__(self, api_key: str, http_client: SyncCacheClient | None = None, *, poll_timeout: int = 120) -> None:
         """Initialize Zamzar provider with API key and HTTP client."""
         self.api_key = api_key
         self.http_client = http_client or create_cached_client()
@@ -36,6 +36,7 @@ class ZamzarProvider(AbstractProvider):
         self.monthly_quota = 100
         self.quota_remaining = self.monthly_quota
         self.name = "zamzar"
+        self.poll_timeout = poll_timeout
 
     @property
     def max_file_size(self) -> int | None:
@@ -115,7 +116,7 @@ class ZamzarProvider(AbstractProvider):
     def _poll_job(self, job_id: int) -> str:
         """Poll the job status until completion and return target file id."""
         poll_url = f"{self.BASE_URL}/jobs/{job_id}"
-        for _ in range(60):
+        for _ in range(self.poll_timeout):
             response = self._request_json("GET", poll_url)
             data = self._extract_data(response)
             status = data.get("status")
@@ -129,7 +130,7 @@ class ZamzarProvider(AbstractProvider):
             if status in {"failed", "cancelled"}:
                 raise ConversionError("Zamzar conversion failed during processing.")
             time.sleep(1)
-        raise ConversionError("Zamzar conversion polling timed out.")
+        raise ConversionError(f"Zamzar conversion polling timed out after {self.poll_timeout}s.")
 
     @staticmethod
     def _extract_data(response: httpx.Response) -> dict[str, Any]:

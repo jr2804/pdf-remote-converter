@@ -53,12 +53,14 @@ class AbstractProvider:
         supported_formats: set[str],
         monthly_quota: int,
         quota_remaining: int,
+        poll_timeout: int = 120,
     ) -> None:
         """Initialize the provider with shared configuration."""
         self.name = name
         self.supported_formats = supported_formats
         self.monthly_quota = monthly_quota
         self.quota_remaining = quota_remaining
+        self.poll_timeout = poll_timeout
 
     @property
     def max_file_size(self) -> int | None:

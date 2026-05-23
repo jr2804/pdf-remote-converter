@@ -26,7 +26,7 @@ class CloudConvertProvider(AbstractProvider):
 
     BASE_URL = "https://api.cloudconvert.com"
 
-    def __init__(self, api_key: str, http_client: SyncCacheClient | None = None) -> None:
+    def __init__(self, api_key: str, http_client: SyncCacheClient | None = None, *, poll_timeout: int = 120) -> None:
         """Initialize CloudConvert provider with API key and HTTP client."""
         self.api_key = api_key
         self.http_client = http_client or create_cached_client()
@@ -34,6 +34,7 @@ class CloudConvertProvider(AbstractProvider):
         self.monthly_quota = 300
         self.quota_remaining = self.monthly_quota
         self.name = "cloudconvert"
+        self.poll_timeout = poll_timeout
 
     def is_healthy(self) -> bool:
         """Return True when the provider is available and configured."""
@@ -143,7 +144,7 @@ class CloudConvertProvider(AbstractProvider):
     def _poll_job(self, job_id: str) -> dict[str, Any]:
         """Poll the job status until completion and return export task."""
         poll_url = f"{self.BASE_URL}/v2/jobs/{job_id}"
-        for _ in range(60):
+        for _ in range(self.poll_timeout):
             response = self._request_json("GET", poll_url)
             job_data = self._extract_data(response)
             status = job_data.get("status")
@@ -156,7 +157,7 @@ class CloudConvertProvider(AbstractProvider):
             if status in {"error", "failed"}:
                 raise ConversionError("CloudConvert job failed during processing.")
             time.sleep(1)
-        raise ConversionError("CloudConvert job polling timed out.")
+        raise ConversionError(f"CloudConvert job polling timed out after {self.poll_timeout}s.")
 
     @staticmethod
     def _error_message(response: httpx.Response) -> str:

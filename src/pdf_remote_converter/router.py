@@ -45,11 +45,11 @@ def get_configured_providers(settings: ProviderSettings) -> list[ProviderBackend
         if name == "adobe":
             credentials = settings.get_adobe_credentials()
             if credentials:
-                configured.append(get_provider(name)(*credentials))
+                configured.append(get_provider(name)(*credentials, poll_timeout=settings.poll_timeout))
             continue
         api_key = settings.get_api_key(name)
         if api_key:
-            configured.append(get_provider(name)(api_key))
+            configured.append(get_provider(name)(api_key, poll_timeout=settings.poll_timeout))
     return configured
 
 
