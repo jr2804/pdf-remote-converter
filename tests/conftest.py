@@ -136,6 +136,7 @@ class EnvSettings(BaseSettings):
     cloudconvert_api_key: str | None = None
     adobe_client_id: str | None = None
     adobe_client_secret: str | None = None
+    apyhub_api_key: str | None = None
     zamzar_api_key: str | None = None
 
 

@@ -61,6 +61,9 @@ testpaths = ["tests"]
 pythonpath = ["src", "tests"]
 cache_dir = "tests/test-cache"
 addopts = "-v --tb=short"
+markers = [
+    "integration: marks tests that call live external APIs",
+]
 
 [tool.pytest-cov]
 addopts = "--cov=pdf_remote_converter --cov-report=term-missing --cov-report=html --cov-report=xml"

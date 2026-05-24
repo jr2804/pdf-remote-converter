@@ -10,11 +10,13 @@ from pathlib import Path
 import pytest
 
 from pdf_remote_converter.providers.adobe import AdobeProvider
+from pdf_remote_converter.providers.apyhub import ApyHubProvider
 from pdf_remote_converter.providers.cloudconvert import CloudConvertProvider
 from pdf_remote_converter.providers.zamzar import ZamzarProvider
 from tests.conftest import EnvSettings
 
 
+@pytest.mark.integration
 def test_cloudconvert_live_conversion(
     require_env_settings: EnvSettings,
     example_docs: list[Path],
@@ -50,6 +52,7 @@ def test_cloudconvert_live_conversion(
         assert result.credits_used >= 1
 
 
+@pytest.mark.integration
 def test_adobe_live_conversion(
     require_env_settings: EnvSettings,
     example_docs: list[Path],
@@ -88,6 +91,7 @@ def test_adobe_live_conversion(
         assert result.credits_used >= 1
 
 
+@pytest.mark.integration
 def test_zamzar_live_conversion(
     require_env_settings: EnvSettings,
     example_docs: list[Path],
@@ -125,4 +129,40 @@ def test_zamzar_live_conversion(
         assert output_path.exists()
         assert output_path.stat().st_size > 0
         assert result.provider == "zamzar"
+        assert result.credits_used >= 1
+
+
+@pytest.mark.integration
+def test_apyhub_live_conversion(
+    require_env_settings: EnvSettings,
+    example_docs: list[Path],
+    converted_dir: Path,
+) -> None:
+    """Test actual ApyHub API conversion."""
+    if not require_env_settings.apyhub_api_key:
+        pytest.skip("APYHUB_API_KEY not set")
+
+    if not example_docs:
+        pytest.skip("No example documents available")
+
+    provider_dir = converted_dir / "apyhub"
+    provider_dir.mkdir(parents=True, exist_ok=True)
+
+    # Check if all outputs already exist
+    all_exist = all((provider_dir / f"{doc.stem}.pdf").exists() for doc in example_docs)
+    if all_exist:
+        pytest.skip("All ApyHub outputs already exist, skipping API calls")
+
+    provider = ApyHubProvider(api_key=require_env_settings.apyhub_api_key)
+
+    for input_path in example_docs:
+        output_path = provider_dir / f"{input_path.stem}.pdf"
+        if output_path.exists():
+            continue
+
+        result = provider.convert(input_path, output_path)
+
+        assert output_path.exists()
+        assert output_path.stat().st_size > 0
+        assert result.provider == "apyhub"
         assert result.credits_used >= 1
