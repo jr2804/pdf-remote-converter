@@ -2,6 +2,15 @@
 
 Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier.
 
+### Supported Providers
+
+| Provider | Free Tier | Formats | Notes |
+|----------|-----------|---------|-------|
+| [CloudConvert](https://cloudconvert.com/) | 10 conversions/day | doc, docx, xls, xlsx, ppt, pptx | Default provider, async polling |
+| [Adobe PDF Services](https://developer.adobe.com/) | 500 transactions/month | doc, docx, xls, xlsx, ppt, pptx | Requires client ID + secret |
+| [ApyHub](https://apyhub.com/) | 5 conversions/day | doc, docx, xls, xlsx, ppt, pptx | Synchronous API, fast response |
+| [Zamzar](https://developers.zamzar.com/) | 100 credits/month | doc, docx, xls, xlsx, ppt, pptx | 1MB file size limit |
+
 ## Features
 
 - ✅ **UV Package Manager**: Fast, modern Python dependency and virtual environment management
@@ -35,6 +44,7 @@ pdf-remote-converter convert input.docx output.pdf
 # Specify a provider explicitly
 pdf-remote-converter convert --provider cloudconvert input.xlsx output.pdf
 pdf-remote-converter convert --provider adobe input.pptx output.pdf
+pdf-remote-converter convert --provider apyhub input.xlsx output.pdf
 
 # Provide API key via command line
 pdf-remote-converter convert --api-key YOUR_KEY --provider zamzar input.docx output.pdf
@@ -61,11 +71,21 @@ export CLOUDCONVERT_API_KEY=your_api_key
 export ADOBE_CLIENT_ID=your_client_id
 export ADOBE_CLIENT_SECRET=your_client_secret
 
+# ApyHub (5 conversions/day free tier, synchronous API)
+export APYHUB_API_KEY=your_api_token
+
 # Zamzar (100 credits/month free tier, 1MB max)
 export ZAMZAR_API_KEY=your_api_key
 
+# Optional: Generic fallback API key (used if provider-specific key not set)
+export PDF_REMOTE_CONVERTER_API_KEY=your_fallback_key
+
 # Optional: Default provider (default is cloudconvert)
 export PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER=cloudconvert
+
+# Optional: Adaptive timeout range (seconds)
+export PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN=60
+export PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX=600
 
 # Optional: Cache directory (default is ~/.cache/pdf-remote-converter)
 export PDF_REMOTE_CONVERTER_CACHE_DIR=~/.cache/pdf-remote-converter

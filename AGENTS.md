@@ -130,6 +130,7 @@ class ProviderBackend(Protocol):
 
 1. CloudConvert (default, 10/day free tier)
 1. Adobe PDF Services (500/month free tier)
+1. ApyHub (5/day free tier, synchronous API)
 1. Zamzar (100/month free tier, 1MB limit)
 
 ### Failover Behavior
@@ -144,8 +145,9 @@ class ProviderBackend(Protocol):
 | `CLOUDCONVERT_API_KEY` | CloudConvert API key |
 | `ADOBE_CLIENT_ID` | Adobe client ID |
 | `ADOBE_CLIENT_SECRET` | Adobe client secret |
+| `APYHUB_API_KEY` | ApyHub API token |
 | `ZAMZAR_API_KEY` | Zamzar API key |
-| `PDF_REMOTE_CONVERTER_API_KEY` | Generic fallback API key. Used as the API key for any provider whose specific key is not set. Only applies to providers accepting a single API key (CloudConvert, Zamzar). |
+| `PDF_REMOTE_CONVERTER_API_KEY` | Generic fallback API key. Used as the API key for any provider whose specific key is not set. Only applies to providers accepting a single API key (CloudConvert, ApyHub, Zamzar). |
 | `PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER` | Default provider (default: cloudconvert) |
 | `PDF_REMOTE_CONVERTER_CACHE_DIR` | Cache directory (default: ~/.cache/pdf-remote-converter) |
 | `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN` | Minimum timeout for adaptive estimation in seconds (default: 60) |
@@ -170,3 +172,4 @@ class ProviderBackend(Protocol):
 | `src/pdf_remote_converter/converter.py` | High-level Converter facade |
 | `src/pdf_remote_converter/providers/base.py` | Provider protocol definition |
 | `src/pdf_remote_converter/providers/models.py` | Conversion result models |
+| `src/pdf_remote_converter/providers/apyhub.py` | ApyHub synchronous provider |

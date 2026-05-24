@@ -21,7 +21,7 @@ from pdf_remote_converter.providers import get_provider
 from pdf_remote_converter.providers.base import ProviderBackend
 from pdf_remote_converter.providers.models import ConversionResult
 
-PROVIDER_PREFERENCE = ["cloudconvert", "adobe", "zamzar"]
+PROVIDER_PREFERENCE = ["cloudconvert", "adobe", "apyhub", "zamzar"]
 
 logger = logging.getLogger(__name__)
 

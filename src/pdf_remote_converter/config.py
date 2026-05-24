@@ -16,6 +16,7 @@ class ProviderSettings(BaseSettings):
     cloudconvert_api_key: str | None = None
     adobe_client_id: str | None = None
     adobe_client_secret: str | None = None
+    apyhub_api_key: str | None = None
     zamzar_api_key: str | None = None
     api_key: str | None = Field(default=None, validation_alias="PDF_REMOTE_CONVERTER_API_KEY")
     cache_dir: Path = Field(

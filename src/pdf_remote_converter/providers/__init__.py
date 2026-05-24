@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pdf_remote_converter.providers.adobe import AdobeProvider
+from pdf_remote_converter.providers.apyhub import ApyHubProvider
 from pdf_remote_converter.providers.base import AbstractProvider, ProviderBackend
 from pdf_remote_converter.providers.cloudconvert import CloudConvertProvider
 from pdf_remote_converter.providers.models import ConversionResult
@@ -14,6 +15,7 @@ def get_provider(name: str) -> type[ProviderBackend]:
     providers = {
         "cloudconvert": CloudConvertProvider,
         "adobe": AdobeProvider,
+        "apyhub": ApyHubProvider,
         "zamzar": ZamzarProvider,
     }
     if name not in providers:
@@ -25,6 +27,7 @@ def get_provider(name: str) -> type[ProviderBackend]:
 __all__ = [
     "AbstractProvider",
     "AdobeProvider",
+    "ApyHubProvider",
     "CloudConvertProvider",
     "ConversionResult",
     "ProviderBackend",
