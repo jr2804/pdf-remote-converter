@@ -194,7 +194,7 @@ def test_cloudconvert_upload_failure(tmp_path: Path) -> None:
     client = DummyClient([create_response, upload_response])
     provider = CloudConvertProvider(api_key="token", http_client=client)
 
-    with pytest.raises(ConversionError, match="Upload failed"):
+    with pytest.raises(ConversionError, match="upload failed"):
         provider.convert(input_path, output_path)
 
 

@@ -45,7 +45,7 @@ def test_get_configured_providers_single(monkeypatch: pytest.MonkeyPatch) -> Non
     settings = ProviderSettings(cloudconvert_api_key="cloud-key", api_key=None)
 
     def fake_provider(name: str) -> type[DummyProvider]:
-        return lambda api_key: DummyProvider(name=name)
+        return lambda api_key, **_kwargs: DummyProvider(name=name)
 
     monkeypatch.setattr("pdf_remote_converter.router.get_provider", fake_provider)
 
@@ -67,8 +67,8 @@ def test_get_configured_providers_multiple(monkeypatch: pytest.MonkeyPatch) -> N
 
     def fake_provider(name: str) -> type[DummyProvider]:
         if name == "adobe":
-            return lambda client_id, client_secret: DummyProvider(name=name)
-        return lambda api_key: DummyProvider(name=name)
+            return lambda client_id, client_secret, **_kwargs: DummyProvider(name=name)
+        return lambda api_key, **_kwargs: DummyProvider(name=name)
 
     monkeypatch.setattr("pdf_remote_converter.router.get_provider", fake_provider)
 
@@ -82,7 +82,7 @@ def test_select_provider_explicit(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = ProviderSettings(cloudconvert_api_key="cloud-key", zamzar_api_key="zamzar-key")
 
     def fake_provider(name: str) -> type[DummyProvider]:
-        return lambda api_key: DummyProvider(name=name)
+        return lambda api_key, **_kwargs: DummyProvider(name=name)
 
     monkeypatch.setattr("pdf_remote_converter.router.get_provider", fake_provider)
 
@@ -96,7 +96,7 @@ def test_select_provider_single_auto(monkeypatch: pytest.MonkeyPatch) -> None:
     settings = ProviderSettings(zamzar_api_key="zamzar-key")
 
     def fake_provider(name: str) -> type[DummyProvider]:
-        return lambda api_key: DummyProvider(name=name)
+        return lambda api_key, **_kwargs: DummyProvider(name=name)
 
     monkeypatch.setattr("pdf_remote_converter.router.get_provider", fake_provider)
 
