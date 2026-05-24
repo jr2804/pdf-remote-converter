@@ -33,6 +33,7 @@ def test_converter_convert(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
         input_file: Path,
         output_file: Path,
         providers: list[object],
+        **_kwargs: object,
     ) -> ConversionResult:
         output_file.write_text("ok", encoding="utf-8")
         return ConversionResult(

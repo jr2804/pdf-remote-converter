@@ -42,4 +42,10 @@ class Converter:
             selected = select_provider(self.provider_override, settings)
             providers = [selected]
 
-        return convert_with_failover(input_path, output_path, providers)
+        return convert_with_failover(
+            input_path,
+            output_path,
+            providers,
+            min_timeout=self.settings.poll_timeout_min,
+            max_timeout=self.settings.poll_timeout_max,
+        )

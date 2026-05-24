@@ -32,6 +32,7 @@ def test_cli_convert_success(tmp_path: Path, monkeypatch: pytest.Monkeypatch) ->
         output_path: Path,
         providers: list[ProviderBackend],
         force: bool = False,
+        **_kwargs: object,
     ) -> ConversionResult:
         output_path.write_bytes(b"%PDF-1.4")
         return ConversionResult(
@@ -93,6 +94,7 @@ def test_cli_provider_auth_error(tmp_path: Path, monkeypatch: pytest.Monkeypatch
         output_path: Path,
         providers: list[ProviderBackend],
         force: bool = False,
+        **_kwargs: object,
     ) -> Never:
         raise AuthenticationError("Mock auth failed")
 
@@ -128,6 +130,7 @@ def test_cli_cache_hit(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None:
         output_path: Path,
         providers: list[ProviderBackend],
         force: bool = False,
+        **_kwargs: object,
     ) -> ConversionResult:
         output_path.write_bytes(b"%PDF-cached")
         return ConversionResult(
@@ -173,6 +176,7 @@ def test_cli_verbose_logging(tmp_path: Path, monkeypatch: pytest.Monkeypatch) ->
         output_path: Path,
         providers: list[ProviderBackend],
         force: bool = False,
+        **_kwargs: object,
     ) -> ConversionResult:
         output_path.write_bytes(b"%PDF")
         return ConversionResult(
@@ -221,6 +225,7 @@ def test_cli_force_flag(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None
         output_path: Path,
         providers: list[ProviderBackend],
         force: bool = False,
+        **_kwargs: object,
     ) -> ConversionResult:
         nonlocal force_flag_received
         force_flag_received = force
@@ -272,6 +277,7 @@ def test_cli_explicit_provider(tmp_path: Path, monkeypatch: pytest.Monkeypatch) 
         output_path: Path,
         providers: list[ProviderBackend],
         force: bool = False,
+        **_kwargs: object,
     ) -> ConversionResult:
         output_path.write_bytes(b"%PDF")
         return ConversionResult(

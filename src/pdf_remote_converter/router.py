@@ -7,6 +7,7 @@ import logging
 from pathlib import Path
 
 from pdf_remote_converter.config import ProviderSettings
+from pdf_remote_converter.estimator import estimate_timeout
 from pdf_remote_converter.exceptions import (
     AllProvidersFailedError,
     NoProviderConfiguredError,
@@ -45,11 +46,11 @@ def get_configured_providers(settings: ProviderSettings) -> list[ProviderBackend
         if name == "adobe":
             credentials = settings.get_adobe_credentials()
             if credentials:
-                configured.append(get_provider(name)(*credentials, poll_timeout=settings.poll_timeout))
+                configured.append(get_provider(name)(*credentials))
             continue
         api_key = settings.get_api_key(name)
         if api_key:
-            configured.append(get_provider(name)(api_key, poll_timeout=settings.poll_timeout))
+            configured.append(get_provider(name)(api_key))
     return configured
 
 
@@ -78,6 +79,9 @@ def convert_with_failover(
     output_path: Path,
     providers: list[ProviderBackend],
     force: bool = False,
+    *,
+    min_timeout: int = 60,
+    max_timeout: int = 600,
 ) -> ConversionResult:
     """Convert with automatic failover to the next provider on error.
 
@@ -86,6 +90,8 @@ def convert_with_failover(
         output_path: Output PDF file path.
         providers: List of providers to try in order.
         force: If True, bypass HTTP cache (use fresh API calls).
+        min_timeout: Minimum timeout for adaptive estimation.
+        max_timeout: Maximum timeout for adaptive estimation.
 
     Returns:
         ConversionResult with output file path, provider name, cache status, and credits used.
@@ -97,6 +103,12 @@ def convert_with_failover(
     if force:
         for provider in providers:
             provider.http_client = create_uncached_client()
+
+    # Estimate an appropriate timeout based on document complexity
+    estimated = estimate_timeout(input_path, min_timeout=min_timeout, max_timeout=max_timeout)
+    logger.debug("Estimated poll timeout: %ds for %s", estimated, input_path)
+    for provider in providers:
+        provider.poll_timeout = estimated
 
     errors: list[tuple[str, Exception]] = []
     for provider in providers:

@@ -148,6 +148,8 @@ class ProviderBackend(Protocol):
 | `PDF_REMOTE_CONVERTER_API_KEY` | Generic fallback API key. Used as the API key for any provider whose specific key is not set. Only applies to providers accepting a single API key (CloudConvert, Zamzar). |
 | `PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER` | Default provider (default: cloudconvert) |
 | `PDF_REMOTE_CONVERTER_CACHE_DIR` | Cache directory (default: ~/.cache/pdf-remote-converter) |
+| `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN` | Minimum timeout for adaptive estimation in seconds (default: 60) |
+| `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX` | Maximum timeout for adaptive estimation in seconds (default: 600) |
 
 ## Test Guidelines
 

@@ -78,3 +78,24 @@ def test_config_default_provider() -> None:
     """Test default provider is cloudconvert."""
     settings = ProviderSettings()
     assert settings.default_provider == "cloudconvert"
+
+
+def test_config_poll_timeout_defaults() -> None:
+    """Test poll timeout range defaults."""
+    settings = ProviderSettings()
+    assert settings.poll_timeout_min == 60
+    assert settings.poll_timeout_max == 600
+
+
+def test_config_poll_timeout_min_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test poll_timeout_min loaded from environment variable."""
+    monkeypatch.setenv("PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN", "30")
+    settings = ProviderSettings()
+    assert settings.poll_timeout_min == 30
+
+
+def test_config_poll_timeout_max_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test poll_timeout_max loaded from environment variable."""
+    monkeypatch.setenv("PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX", "900")
+    settings = ProviderSettings()
+    assert settings.poll_timeout_max == 900

@@ -53,7 +53,14 @@ def convert(
             raise typer.Exit(1) from exc
 
     try:
-        result = convert_with_failover(Path(input_file), Path(output_file), providers, force=force)
+        result = convert_with_failover(
+            Path(input_file),
+            Path(output_file),
+            providers,
+            force=force,
+            min_timeout=settings.poll_timeout_min,
+            max_timeout=settings.poll_timeout_max,
+        )
         typer.echo(f"Converted to {output_file} using {result.provider}")
         if result.from_cache:
             typer.echo("(from cache)")

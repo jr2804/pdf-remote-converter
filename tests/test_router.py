@@ -26,6 +26,7 @@ class DummyProvider:
 
     name: str
     should_fail: bool = False
+    poll_timeout: int = 120
 
     def convert(self, input_path: Path, output_path: Path) -> ConversionResult:
         """Return a conversion result or raise an error."""
@@ -129,3 +130,17 @@ def test_convert_with_failover_all_fail(tmp_path: Path) -> None:
 
     with pytest.raises(AllProvidersFailedError):
         convert_with_failover(input_path, output_path, providers)
+
+
+def test_convert_with_failover_sets_poll_timeout(tmp_path: Path) -> None:
+    """Ensure adaptive timeout is applied to each provider."""
+    input_path = tmp_path / "input.docx"
+    output_path = tmp_path / "output.pdf"
+    input_path.write_text("data", encoding="utf-8")
+
+    providers = [DummyProvider("mock")]
+
+    convert_with_failover(input_path, output_path, providers, min_timeout=30, max_timeout=300)
+
+    # poll_timeout should have been updated by the estimator
+    assert providers[0].poll_timeout != 120
