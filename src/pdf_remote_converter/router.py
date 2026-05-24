@@ -10,11 +10,11 @@ from pdf_remote_converter.config import ProviderSettings
 from pdf_remote_converter.estimator import estimate_timeout
 from pdf_remote_converter.exceptions import (
     AllProvidersFailedError,
+    ConversionError,
+    FileTooLargeError,
+    InvalidFormatError,
     NoProviderConfiguredError,
     ProviderNotConfiguredError,
-    ProviderUnavailableError,
-    QuotaExceededError,
-    RateLimitError,
 )
 from pdf_remote_converter.http import create_uncached_client
 from pdf_remote_converter.providers import get_provider
@@ -114,7 +114,9 @@ def convert_with_failover(
     for provider in providers:
         try:
             return provider.convert(input_path, output_path)
-        except (QuotaExceededError, RateLimitError, ProviderUnavailableError) as exc:
+        except (InvalidFormatError, FileTooLargeError):
+            raise
+        except ConversionError as exc:
             errors.append((provider.name, exc))
             continue
 
