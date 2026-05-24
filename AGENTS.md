@@ -11,7 +11,7 @@ PDF Remote Converter is a Python CLI tool and library that converts MS Office do
 ### Primary Commands
 
 | Task | Command |
-|------|---------|
+| --- | --- |
 | Install dependencies | `uv sync --dev` |
 | Run all tests | `uv run pytest tests/ -v` |
 | Run single test file | `uv run pytest tests/test_config.py -v` |
@@ -79,7 +79,7 @@ Notes:
 - Functions/methods: snake_case (e.g., `get_configured_providers`, `convert_with_failover`)
 - Private functions: prefix with underscore (e.g., `_compute_file_hash`)
 - Constants: UPPER_SNAKE_CASE (e.g., `PROVIDER_PREFERENCE`)
-- Module-level singletons: PascalCase or UPPER_SNAKE_CASE
+- Module-level singletons: PascalCase (e.g., `Config`)
 
 ### Error Handling
 
@@ -121,7 +121,7 @@ class ProviderBackend(Protocol):
     supported_formats: set[str]
     monthly_quota: int
     quota_remaining: int
-    
+
     def convert(self, input_path: Path, output_path: Path) -> ConversionResult: ...
     def is_healthy(self) -> bool: ...
 ```
@@ -140,12 +140,12 @@ class ProviderBackend(Protocol):
 ## Environment Variables
 
 | Variable | Description |
-|----------|-------------|
+| --- | --- |
 | `CLOUDCONVERT_API_KEY` | CloudConvert API key |
 | `ADOBE_CLIENT_ID` | Adobe client ID |
 | `ADOBE_CLIENT_SECRET` | Adobe client secret |
 | `ZAMZAR_API_KEY` | Zamzar API key |
-| `PDF_REMOTE_CONVERTER_API_KEY` | Generic fallback API key |
+| `PDF_REMOTE_CONVERTER_API_KEY` | Generic fallback API key. Used as the API key for any provider whose specific key is not set. Only applies to providers accepting a single API key (CloudConvert, Zamzar). |
 | `PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER` | Default provider (default: cloudconvert) |
 | `PDF_REMOTE_CONVERTER_CACHE_DIR` | Cache directory (default: ~/.cache/pdf-remote-converter) |
 
@@ -160,7 +160,7 @@ class ProviderBackend(Protocol):
 ## Key Files
 
 | File | Purpose |
-|------|---------|
+| --- | --- |
 | `src/pdf_remote_converter/config.py` | Pydantic settings, env var loading |
 | `src/pdf_remote_converter/exceptions.py` | Custom exception classes |
 | `src/pdf_remote_converter/http.py` | Hishel-cached httpx client factory |

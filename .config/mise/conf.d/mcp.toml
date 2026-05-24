@@ -32,4 +32,5 @@ run = [
 	"bun x skills add https://github.com/hardikpandya/stop-slop -a universal -y",
 	"bun x skills add https://github.com/s2005/uv-skill -a universal -y",
 	"bun x skills add https://github.com/netresearch/agent-rules-skill -a universal -y",
+	"bun x skills add jr2804/prompts -a universal -y -s python-ultimate",
 ]
