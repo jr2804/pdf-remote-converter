@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import time
 from pathlib import Path
 from typing import Any
 
@@ -25,6 +24,7 @@ class CloudConvertProvider(AbstractProvider):
     """CloudConvert API implementation."""
 
     BASE_URL = "https://api.cloudconvert.com"
+    SYNC_URL = "https://sync.api.cloudconvert.com"
 
     def __init__(self, api_key: str, http_client: SyncCacheClient | None = None, *, poll_timeout: int = 120) -> None:
         """Initialize CloudConvert provider with API key and HTTP client."""
@@ -78,7 +78,7 @@ class CloudConvertProvider(AbstractProvider):
 
         self._upload_file(upload_form, input_path)
 
-        export_task = self._poll_job(job_id)
+        export_task = self._wait_for_job(job_id)
         download_url = self._extract_download_url(export_task)
         # Download directly using httpx without auth headers (presigned URL contains its own auth)
         download_response = self.http_client.get(download_url)
@@ -131,33 +131,42 @@ class CloudConvertProvider(AbstractProvider):
         raise ConversionError(message)
 
     def _upload_file(self, upload_form: dict[str, Any], input_path: Path) -> None:
-        """Upload the input file to the CloudConvert import task."""
+        """Upload the input file to the CloudConvert import task.
+
+        The upload URL is a pre-signed object storage endpoint. No Authorization
+        header must be sent — doing so would leak the API key to the external
+        storage system.
+        """
         url = upload_form.get("url")
         if not url:
             raise ConversionError("CloudConvert upload URL missing from form.")
         parameters = upload_form.get("parameters") or {}
         file_payload = {"file": (input_path.name, input_path.read_bytes())}
-        response = self._request_raw("POST", url, data=parameters, files=file_payload)
+        # Intentionally use http_client directly (no auth header) — the
+        # upload endpoint is pre-signed and rejects Authorization headers.
+        response = self.http_client.request("POST", url, data=parameters, files=file_payload)
         if response.status_code >= 400:
             raise ConversionError("CloudConvert upload failed.")
 
-    def _poll_job(self, job_id: str) -> dict[str, Any]:
-        """Poll the job status until completion and return export task."""
-        poll_url = f"{self.BASE_URL}/v2/jobs/{job_id}"
-        for _ in range(self.poll_timeout):
-            response = self._request_json("GET", poll_url)
-            job_data = self._extract_data(response)
-            status = job_data.get("status")
-            tasks = self._normalize_tasks(job_data.get("tasks"))
-            if status == "finished":
-                export_task = self._find_task(tasks, "export/url")
-                if not export_task:
-                    raise ConversionError("CloudConvert export task missing in job result.")
-                return export_task
-            if status in {"error", "failed"}:
-                raise ConversionError("CloudConvert job failed during processing.")
-            time.sleep(1)
-        raise ConversionError(f"CloudConvert job polling timed out after {self.poll_timeout}s.")
+    def _wait_for_job(self, job_id: str) -> dict[str, Any]:
+        """Wait for the job to complete using the CloudConvert sync endpoint.
+
+        The sync endpoint long-polls and blocks until the job finishes,
+        eliminating the need for a busy-loop with sleep intervals.
+        """
+        sync_url = f"{self.SYNC_URL}/v2/jobs/{job_id}"
+        response = self._request_raw("GET", sync_url, timeout=self.poll_timeout)
+        job_data = self._extract_data(response)
+        status = job_data.get("status")
+        tasks = self._normalize_tasks(job_data.get("tasks"))
+        if status == "finished":
+            export_task = self._find_task(tasks, "export/url")
+            if not export_task:
+                raise ConversionError("CloudConvert export task missing in job result.")
+            return export_task
+        if status in {"error", "failed"}:
+            raise ConversionError("CloudConvert job failed during processing.")
+        raise ConversionError(f"CloudConvert job ended with unexpected status: {status}.")
 
     @staticmethod
     def _error_message(response: httpx.Response) -> str:
