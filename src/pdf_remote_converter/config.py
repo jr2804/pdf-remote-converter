@@ -18,6 +18,11 @@ class ProviderSettings(BaseSettings):
     adobe_client_secret: str | None = None
     apyhub_api_key: str | None = None
     zamzar_api_key: str | None = None
+    google_drive_credentials: Path | None = Field(
+        default=None,
+        validation_alias="GOOGLE_DRIVE_CREDENTIALS",
+        description="Path to Google Drive service account JSON key file",
+    )
     api_key: str | None = Field(default=None, validation_alias="PDF_REMOTE_CONVERTER_API_KEY")
     cache_dir: Path = Field(
         default=Path("~/.cache/pdf-remote-converter").expanduser(),
@@ -41,7 +46,7 @@ class ProviderSettings(BaseSettings):
     def get_api_key(self, provider: str) -> str | None:
         """Return the provider-specific API key or the generic fallback."""
         normalized = provider.lower()
-        if normalized == "adobe":
+        if normalized in ("adobe", "google_drive"):
             return None
         key = getattr(self, f"{normalized}_api_key", None)
         return key or self.api_key

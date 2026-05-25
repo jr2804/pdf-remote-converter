@@ -21,7 +21,7 @@ from pdf_remote_converter.providers import get_provider
 from pdf_remote_converter.providers.base import ProviderBackend
 from pdf_remote_converter.providers.models import ConversionResult
 
-PROVIDER_PREFERENCE = ["cloudconvert", "adobe", "apyhub", "zamzar"]
+PROVIDER_PREFERENCE = ["cloudconvert", "adobe", "apyhub", "google_drive", "zamzar"]
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +47,10 @@ def get_configured_providers(settings: ProviderSettings) -> list[ProviderBackend
             credentials = settings.get_adobe_credentials()
             if credentials:
                 configured.append(get_provider(name)(*credentials))
+            continue
+        if name == "google_drive":
+            if settings.google_drive_credentials:
+                configured.append(get_provider(name)(settings.google_drive_credentials))
             continue
         api_key = settings.get_api_key(name)
         if api_key:
