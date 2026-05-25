@@ -38,4 +38,5 @@ PDF_REMOTE_CONVERTER_API_KEY=fallback_api_key
 
 - [Quickstart](quickstart.md) - Basic usage examples.
 - [Supported Providers](providers.md) - Provider-specific configuration details.
+- [Google Drive Setup](google-drive-setup.md) - How to obtain service account credentials.
 - [Troubleshooting](troubleshooting.md) - Common configuration issues.

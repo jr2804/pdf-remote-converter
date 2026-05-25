@@ -9,18 +9,17 @@ Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/
 | [CloudConvert](https://cloudconvert.com/) | 10 conversions/day | doc, docx, xls, xlsx, ppt, pptx | Default provider, async polling |
 | [Adobe PDF Services](https://developer.adobe.com/) | 500 transactions/month | doc, docx, xls, xlsx, ppt, pptx | Requires client ID + secret |
 | [ApyHub](https://apyhub.com/) | 5 conversions/day | doc, docx, xls, xlsx, ppt, pptx | Synchronous API, fast response |
+| [Google Drive](https://drive.google.com/) | Unlimited | doc, docx, xls, xlsx, ppt, pptx | Requires service account JSON |
 | [Zamzar](https://developers.zamzar.com/) | 100 credits/month | doc, docx, xls, xlsx, ppt, pptx | 1MB file size limit |
 
 ## Features
 
-- ✅ **UV Package Manager**: Fast, modern Python dependency and virtual environment management
-- ✅ **ty Type Checking**: Strict type checking for all Python code
-- ✅ **Pytest**: Testing framework with 100% coverage requirement
-- ✅ **Ruff**: Fast Python linter and formatter
-- ✅ **codespell**: Spell checker for code and documentation
-- ✅ **Pre-commit Hooks**: Automated code quality checks
-- ✅ **Zensical**: Modern documentation with Material Design theme
-- ✅ **Dynamic Versioning**: Git-based versioning with uv-dynamic-versioning
+- **Multiple Cloud Providers**: Support for 5 different conversion backends with automatic failover
+- **HTTP Caching**: Efficient caching with Hishel to reduce API calls and costs
+- **CLI and Library**: Use as a command-line tool or Python library
+- **Automatic Failover**: Seamless fallback when providers are unavailable or quota exhausted
+- **Modern Python**: Built with Python 3.13+, strict type checking, and 100% test coverage
+- **Easy Configuration**: Environment variable-based setup with fallback API key support
 
 ## Documentation
 
@@ -31,6 +30,7 @@ For detailed documentation, see:
 - [CLI Reference](docs/user-guide/cli.md)
 - [Configuration](docs/user-guide/configuration.md)
 - [Supported Providers](docs/user-guide/providers.md)
+- [Google Drive Setup](docs/user-guide/google-drive-setup.md)
 - [Troubleshooting](docs/user-guide/troubleshooting.md)
 - [Developer Guide](docs/developer-guide/architecture.md)
 - [API Reference](docs/reference/api.md)
@@ -58,6 +58,7 @@ pdf-remote-converter convert input.docx output.pdf
 pdf-remote-converter convert --provider cloudconvert input.xlsx output.pdf
 pdf-remote-converter convert --provider adobe input.pptx output.pdf
 pdf-remote-converter convert --provider apyhub input.xlsx output.pdf
+pdf-remote-converter convert --provider google_drive input.docx output.pdf
 
 # Provide API key via command line
 pdf-remote-converter convert --api-key YOUR_KEY --provider zamzar input.docx output.pdf
@@ -86,6 +87,9 @@ export ADOBE_CLIENT_SECRET=your_client_secret
 
 # ApyHub (5 conversions/day free tier, synchronous API)
 export APYHUB_API_KEY=your_api_token
+
+# Google Drive (unlimited, requires service account)
+export GOOGLE_DRIVE_CREDENTIALS=path/to/service_account.json
 
 # Zamzar (100 credits/month free tier, 1MB max)
 export ZAMZAR_API_KEY=your_api_key

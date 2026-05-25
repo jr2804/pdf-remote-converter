@@ -23,6 +23,7 @@ Explore the [User Guide](user-guide/installation.md) to get started:
 - [CLI Reference](user-guide/cli.md)
 - [Configuration](user-guide/configuration.md)
 - [Supported Providers](user-guide/providers.md)
+- [Google Drive Setup](user-guide/google-drive-setup.md)
 - [Troubleshooting](user-guide/troubleshooting.md)
 
 ## Developer Guide

@@ -13,7 +13,7 @@ PDF Remote Converter supports multiple cloud API providers for document conversi
 | CloudConvert | 10/day | Default provider. |
 | Adobe PDF Services | 500/month | Requires `ADOBE_CLIENT_ID` and `ADOBE_CLIENT_SECRET`. |
 | ApyHub | 5/day | Synchronous API. |
-| Google Drive | Unlimited | Requires service account JSON. |
+| Google Drive | Unlimited | Requires service account JSON. See [Google Drive Setup](google-drive-setup.md). |
 | Zamzar | 100/month | 1MB file size limit. |
 
 ## Failover Behavior
