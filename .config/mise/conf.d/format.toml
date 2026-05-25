@@ -14,4 +14,4 @@ run = [
 
 [tasks.format-md]
 description = "Format Markdown files"
-run = "uv run mdformat src/ docs/ tests/"
+run = "uv tool run --with mdformat-front-matters mdformat src/ docs/ tests/ scripts/ "
