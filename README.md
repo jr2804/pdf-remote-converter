@@ -22,6 +22,19 @@ Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/
 - ✅ **Zensical**: Modern documentation with Material Design theme
 - ✅ **Dynamic Versioning**: Git-based versioning with uv-dynamic-versioning
 
+## Documentation
+
+For detailed documentation, see:
+
+- [Installation Guide](docs/user-guide/installation.md)
+- [Quickstart](docs/user-guide/quickstart.md)
+- [CLI Reference](docs/user-guide/cli.md)
+- [Configuration](docs/user-guide/configuration.md)
+- [Supported Providers](docs/user-guide/providers.md)
+- [Troubleshooting](docs/user-guide/troubleshooting.md)
+- [Developer Guide](docs/developer-guide/architecture.md)
+- [API Reference](docs/reference/api.md)
+
 ## Installation
 
 ```bash
@@ -203,11 +216,13 @@ See the [LICENSE](LICENSE) file for details.
 
 ## Contributing
 
+We welcome contributions! Please see our [Contributing Guide](docs/developer-guide/contributing.md) for details.
+
 1. Fork the repository
-1. Create a feature branch
-1. Make your changes
-1. Run quality checks: `uv run ruff check src/ tests/ && uv run ruff format src/ tests/ && uv run pytest tests/ -v --cov=pdf_remote_converter --cov-report=term-missing`
-1. Submit a pull request
+2. Create a feature branch
+3. Make your changes
+4. Run quality checks: `uv run ruff check src/ tests/ && uv run ruff format src/ tests/ && uv run pytest tests/ -v --cov=pdf_remote_converter --cov-report=term-missing`
+5. Submit a pull request
 
 ## Support
 
