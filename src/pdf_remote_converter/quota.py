@@ -6,10 +6,11 @@ import logging
 
 from pdf_remote_converter.config import ProviderSettings
 from pdf_remote_converter.exceptions import ProviderNotConfiguredError
-from pdf_remote_converter.providers import get_provider
+from pdf_remote_converter.providers import PROVIDER_NAMES, get_provider
 from pdf_remote_converter.providers.base import ProviderBackend
 from pdf_remote_converter.providers.models import QuotaInfo, QuotaSource
-from pdf_remote_converter.router import PROVIDER_PREFERENCE, get_configured_providers
+from pdf_remote_converter.router import get_configured_providers
+from pdf_remote_converter.settings import load_settings, resolve_provider_preference
 
 logger = logging.getLogger(__name__)
 
@@ -30,19 +31,20 @@ def query_quota(
         provider: Restrict the query to a single provider by name.
 
     Returns:
-        One QuotaInfo per provider, in the provider preference order.
+        One QuotaInfo per provider. The providers of the fallback chain come
+        first, in chain order; the rest follow in registration order.
     """
-    resolved = settings or ProviderSettings()
+    resolved = settings or load_settings()
     configured = {backend.name: backend for backend in get_configured_providers(resolved)}
 
     if provider is not None:
         normalized = provider.lower()
-        if normalized not in PROVIDER_PREFERENCE:
-            msg = f"Unknown provider '{provider}'. Known providers: {', '.join(PROVIDER_PREFERENCE)}."
+        if normalized not in PROVIDER_NAMES:
+            msg = f"Unknown provider '{provider}'. Known providers: {', '.join(PROVIDER_NAMES)}."
             raise ProviderNotConfiguredError(msg)
         names = [normalized]
     else:
-        names = list(PROVIDER_PREFERENCE)
+        names = _provider_order(resolved)
 
     results: list[QuotaInfo] = []
     for name in names:
@@ -52,6 +54,12 @@ def query_quota(
             continue
         results.append(_query_backend(backend))
     return results
+
+
+def _provider_order(settings: ProviderSettings) -> list[str]:
+    """Return every provider name, the fallback chain first."""
+    chain = resolve_provider_preference(settings)
+    return [*chain, *(name for name in PROVIDER_NAMES if name not in chain)]
 
 
 def _query_backend(backend: ProviderBackend) -> QuotaInfo:

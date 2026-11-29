@@ -33,6 +33,18 @@ app = App(
 app.command(commands.convert)
 app.command(commands.quota)
 
+# The `config` group holds the commands that read and write the per-user
+# configuration file.
+config_app = App(
+    name="config",
+    help="Read and write the per-user configuration in ~/.config/pdf-remote-converter/config.toml.",
+)
+config_app.command(commands.config_get, name="get")
+config_app.command(commands.config_set, name="set")
+config_app.command(commands.config_list, name="list")
+config_app.command(commands.config_path, name="path")
+app.command(config_app)
+
 
 # Enable `pdf-remote-converter --install-completion`.
 app.register_install_completion_command()

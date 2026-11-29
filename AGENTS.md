@@ -95,9 +95,11 @@ _Always-injected_ — keep minimal. Everything else → `.agents/` files.
 1. **CLI framework is Cyclopts, not Typer.** `src/pdf_remote_converter/cli/commands.py` holds plain
    command functions (no `@app.command` decorators, no import of `app`); `cli/app.py` registers them.
    Options are keyword-only parameters (`*`); positionals are positional-only (`/`). `typer` is gone — do not re-add it.
-2. **Provider preference order is fixed**: CloudConvert → Adobe → ApyHub → Google Drive → Zamzar, then the
-   self-hosted LibreOffice backend (`PROVIDER_PREFERENCE` in `src/pdf_remote_converter/router.py`). The
-   LibreOffice backend needs no API key and joins the automatic chain only once
+2. **Provider preference order is a configurable chain.** The default is CloudConvert → Adobe → ApyHub →
+   Google Drive → Zamzar → LibreOffice (`PROVIDERS` in `src/pdf_remote_converter/providers/__init__.py`, ordered by
+   `DEFAULT_PROVIDER_PREFERENCE` in `src/pdf_remote_converter/userconfig.py`); the user overrides it with
+   `provider_preference` in `~/.config/pdf-remote-converter/config.toml`. A provider without credentials is skipped.
+   The self-hosted LibreOffice backend needs no API key and joins the chain only once
    `PDF_REMOTE_CONVERTER_LIBREOFFICE_URL` is set; an explicitly requested provider is always built.
 3. **Failover only on** `QuotaExceededError`, `RateLimitError`, `ProviderUnavailableError`.
    Authentication errors, invalid formats, and oversized files must **not** fail over — they raise immediately.
@@ -128,8 +130,10 @@ _Always-injected_ — keep minimal. Everything else → `.agents/` files.
     `get_quota()` sends its request with `extensions=cache_bypass()`. The `quota` CLI command and
     `query_quota()` in `src/pdf_remote_converter/quota.py` are the only supported way to ask a provider for
     its allowance — the full provider matrix is in `docs/user-guide/quota.md`.
-12. **Environment variables are the only configuration surface.** Changing a variable name is a breaking change —
-    see `docs/user-guide/configuration.md` and the table in `README.md`.
+12. **Configuration precedence is fixed: environment > config file > SecretSpec store** (`load_settings` in
+    `src/pdf_remote_converter/settings.py`; file handling in `userconfig.py`). Changing a variable name is a breaking
+    change — see `docs/user-guide/configuration.md` and the table in `README.md`. Credentials are never written to
+    the config file, never printed by `config list`, and new ones must be added to `SECRET_FIELDS` **and** `secretspec.toml`.
 13. **This project is generated from the `copier-uv-plus` template.** `.copier-answers.yml` is copier-owned:
     never edit it by hand, and never hand-write template files — change the template and run `copier update`.
 

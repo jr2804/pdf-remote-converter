@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 import logging
 import sys
+from getpass import getpass
 from pathlib import Path
 
 from pdf_remote_converter.cli import args
 from pdf_remote_converter.cli.render import format_quota_table, quota_to_dict
-from pdf_remote_converter.config import ProviderSettings
 from pdf_remote_converter.logging import setup_logging
 from pdf_remote_converter.quota import query_quota
 from pdf_remote_converter.router import (
@@ -17,6 +17,14 @@ from pdf_remote_converter.router import (
     get_configured_providers,
     select_provider,
 )
+from pdf_remote_converter.settings import (
+    get_config_value,
+    list_config_values,
+    load_settings,
+    set_config_value,
+)
+from pdf_remote_converter.userconfig import SECRET_FIELDS
+from pdf_remote_converter.userconfig import config_path as user_config_path
 
 # Application name for environment variables
 APP_NAME_UPPERCASE = "PDF_REMOTE_CONVERTER"
@@ -40,7 +48,7 @@ def convert(
     """Convert Office document to PDF using configured providers."""
     setup_logging(verbose)
 
-    settings = ProviderSettings()
+    settings = load_settings()
     if api_key:
         settings.api_key = api_key
 
@@ -86,7 +94,7 @@ def quota(
     setup_logging(verbose)
 
     try:
-        reports = query_quota(ProviderSettings(), provider)
+        reports = query_quota(load_settings(), provider)
     except Exception as exc:
         print(f"Error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
@@ -96,3 +104,58 @@ def quota(
         return
 
     print(format_quota_table(reports))
+
+
+# Config commands
+
+
+def config_get(name: str) -> None:
+    """Print a configuration value."""
+    try:
+        value = get_config_value(name)
+    except Exception as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        raise SystemExit(1) from exc
+
+    if value is None:
+        print(f"Error: '{name}' is not set.", file=sys.stderr)
+        raise SystemExit(1)
+
+    print(value)
+
+
+def config_set(name: str, /, value: str | None = None) -> None:
+    """Store a configuration value.
+
+    Without a value it is read from the terminal without echo, which keeps a
+    credential out of the shell history.
+    """
+    if value is None:
+        value = getpass(f"Value of {name}: ")
+
+    try:
+        set_config_value(name, value)
+    except Exception as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        raise SystemExit(1) from exc
+
+    print(f"Set {name}.")
+
+
+def config_list() -> None:
+    """List the configuration values and the status of the secrets."""
+    try:
+        values = list_config_values()
+    except Exception as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        raise SystemExit(1) from exc
+
+    for name, value in values.items():
+        # A credential is never printed: the output may be logged or shared.
+        shown = "(set)" if name in SECRET_FIELDS and value is not None else value
+        print(f"{name} = {shown if shown is not None else '(not set)'}")
+
+
+def config_path() -> None:
+    """Print the path of the user configuration file."""
+    print(str(user_config_path()))

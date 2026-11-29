@@ -101,7 +101,7 @@ works, even without the variable, and then the default endpoint
 - **Automatic Failover**: Seamless fallback when providers are unavailable or quota exhausted
 - **Quota Reporting**: See the remaining allowance of every provider with `pdf-remote-converter quota`
 - **Modern Python**: Built with Python 3.13+, strict type checking, and 100% test coverage
-- **Easy Configuration**: Environment variable-based setup with fallback API key support
+- **Easy Configuration**: Environment variables, a `config` command, or a SecretSpec-backed secret store, with fallback API key support
 
 ## Documentation
 
@@ -185,7 +185,17 @@ expose no usage endpoint, so their free-tier limit is shown instead. See
 
 ### Configuration
 
-All configuration is via environment variables. Set up your credentials:
+Credentials can come from environment variables, from `pdf-remote-converter config set`
+(stored through [SecretSpec](https://secretspec.dev/), never in plain text), or
+from a per-user configuration file that also sets the provider fallback chain:
+
+```bash
+pdf-remote-converter config set CLOUDCONVERT_API_KEY            # prompted, without echo
+pdf-remote-converter config set provider_preference "cloudconvert, zamzar"
+pdf-remote-converter config list
+```
+
+Environment variables win over the file. Set up your credentials:
 
 ```bash
 # CloudConvert (10 conversions/day free tier)

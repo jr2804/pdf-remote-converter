@@ -11,6 +11,7 @@ from pdf_remote_converter.router import (
     get_configured_providers,
     select_provider,
 )
+from pdf_remote_converter.settings import load_settings
 
 
 class Converter:
@@ -23,7 +24,7 @@ class Converter:
         settings: ProviderSettings | None = None,
     ) -> None:
         """Initialize converter with optional provider overrides."""
-        self.settings = settings or ProviderSettings()
+        self.settings = settings or load_settings()
         self.provider_override = provider
         self.api_key_override = api_key
 

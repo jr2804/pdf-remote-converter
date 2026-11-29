@@ -56,21 +56,16 @@ __all__ = ["CloudConvertProvider", "AdobeProvider", "ApyHubProvider", "GoogleDri
 Update `src/pdf_remote_converter/config.py` to include the new provider's API key:
 
 ```python
-class Config(BaseSettings):
-    new_provider_api_key: str | None = Field(None, env="NEW_PROVIDER_API_KEY")
+class ProviderSettings(BaseSettings):
+    new_provider_api_key: str | None = None
 ```
 
 ### Step 4: Update the Router
 
-Modify `src/pdf_remote_converter/router.py` to include the new provider in the preference order:
-
-```python
-def get_configured_providers(self) -> list[ProviderBackend]:
-    providers = []
-    if self.config.new_provider_api_key:
-        providers.append(NewProvider(self.config.new_provider_api_key))
-    return providers
-```
+Register the provider in `PROVIDERS` in `src/pdf_remote_converter/providers/__init__.py`. The registry sets the
+default fallback chain, and the router builds the provider from the settings by itself. If the credential is a
+secret, add its name and settings field to `SECRET_FIELDS` in `src/pdf_remote_converter/userconfig.py` and
+declare it in `src/pdf_remote_converter/secretspec.toml`.
 
 ### Step 5: Test the Provider
 

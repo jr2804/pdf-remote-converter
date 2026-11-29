@@ -9,6 +9,7 @@ from pdf_remote_converter.providers import (
     ApyHubProvider,
     CloudConvertProvider,
     GoogleDriveProvider,
+    LibreOfficeProvider,
     ZamzarProvider,
     get_provider,
 )
@@ -22,6 +23,7 @@ __all__ = [
     "ConversionResult",
     "Converter",
     "GoogleDriveProvider",
+    "LibreOfficeProvider",
     "QuotaInfo",
     "QuotaSource",
     "ZamzarProvider",

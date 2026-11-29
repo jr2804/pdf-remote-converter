@@ -49,7 +49,7 @@ def convert(input_path: Path, output_path: Path) -> ConversionResult:
 | Class | PascalCase | `CloudConvertProvider` |
 | Function | snake_case | `convert_with_failover` |
 | Private Function | `_snake_case` | `_compute_file_hash` |
-| Constant | UPPER_SNAKE_CASE | `PROVIDER_PREFERENCE` |
+| Constant | UPPER_SNAKE_CASE | `DEFAULT_PROVIDER_PREFERENCE` |
 | Variable | snake_case | `api_key` |
 
 ### Error Handling

@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 
+class ConfigurationError(Exception):
+    """Raised when the user configuration file is invalid."""
+
+
 class ConversionError(Exception):
     """Base exception for conversion failures."""
 

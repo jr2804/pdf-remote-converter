@@ -17,17 +17,10 @@ from pdf_remote_converter.exceptions import (
     ProviderNotConfiguredError,
 )
 from pdf_remote_converter.http import create_uncached_client
-from pdf_remote_converter.providers import get_provider
+from pdf_remote_converter.providers import PROVIDER_NAMES, get_provider
 from pdf_remote_converter.providers.base import ProviderBackend
 from pdf_remote_converter.providers.models import ConversionResult
-
-PROVIDER_PREFERENCE = ["cloudconvert", "adobe", "apyhub", "google_drive", "zamzar", "libreoffice"]
-
-# How to configure a provider that is not credential-based.
-_CONFIG_HINTS = {
-    "adobe": "Set ADOBE_CLIENT_ID and ADOBE_CLIENT_SECRET.",
-    "google_drive": "Set GOOGLE_DRIVE_CREDENTIALS.",
-}
+from pdf_remote_converter.settings import resolve_provider_preference
 
 logger = logging.getLogger(__name__)
 
@@ -46,19 +39,19 @@ def _compute_file_hash(file_path: Path) -> str:
 
 
 def select_provider(preferred: str | None, settings: ProviderSettings) -> ProviderBackend:
-    """Select the best available provider with automatic fallback preference.
+    """Select the provider to use for a run.
 
-    An explicitly preferred provider is built even when no other provider is
-    configured, so a self-hosted backend can be used on its own.
+    An explicitly requested provider is built even when no other provider is
+    configured, so the self-hosted backend can be used on its own. Without one,
+    the head of the fallback chain that is ready to use is selected.
     """
     if preferred:
-        if preferred not in PROVIDER_PREFERENCE:
+        if preferred not in PROVIDER_NAMES:
             msg = f"Provider '{preferred}' is not registered."
             raise ProviderNotConfiguredError(msg)
-        provider = _build_provider(preferred, settings)
+        provider = _create_provider(preferred, settings)
         if provider is None:
-            hint = _CONFIG_HINTS.get(preferred, f"Set {preferred.upper()}_API_KEY.")
-            msg = f"Provider '{preferred}' not configured. {hint}"
+            msg = f"Provider '{preferred}' not configured. {_credential_hint(preferred)}"
             raise ProviderNotConfiguredError(msg)
         return provider
 
@@ -71,28 +64,26 @@ def select_provider(preferred: str | None, settings: ProviderSettings) -> Provid
 
 
 def get_configured_providers(settings: ProviderSettings) -> list[ProviderBackend]:
-    """Return the providers that are ready to use, in preference order.
+    """Return the providers that are ready to use, in fallback-chain order.
 
-    Every cloud provider needs credentials. The self-hosted LibreOffice
-    backend needs no credentials, but it only joins the chain when its
-    endpoint is configured.
+    The order comes from the user configuration file, so the chain decides
+    which provider is tried first and which one the failover falls back to. A
+    provider without credentials is skipped.
     """
     configured: list[ProviderBackend] = []
-    for name in PROVIDER_PREFERENCE:
-        if name == "libreoffice":
+    for name in resolve_provider_preference(settings):
+        if name == "libreoffice" and not settings.libreoffice_url:
             # Self-hosted: no credentials are needed, but the endpoint must be
             # configured before the backend joins the automatic chain.
-            if settings.libreoffice_url:
-                configured.append(get_provider(name)(settings.libreoffice_url))
             continue
-        provider = _build_provider(name, settings)
+        provider = _create_provider(name, settings)
         if provider is not None:
             configured.append(provider)
     return configured
 
 
-def _build_provider(name: str, settings: ProviderSettings) -> ProviderBackend | None:
-    """Build a provider backend from the settings, or None when it is not configured."""
+def _create_provider(name: str, settings: ProviderSettings) -> ProviderBackend | None:
+    """Return the provider instance, or None when its credentials are missing."""
     if name == "adobe":
         credentials = settings.get_adobe_credentials()
         return get_provider(name)(*credentials) if credentials else None
@@ -101,9 +92,20 @@ def _build_provider(name: str, settings: ProviderSettings) -> ProviderBackend | 
             return get_provider(name)(settings.google_drive_credentials)
         return None
     if name == "libreoffice":
+        # Self-hosted: the endpoint alone decides, the default one is used
+        # when it is not set.
         return get_provider(name)(settings.libreoffice_url)
     api_key = settings.get_api_key(name)
     return get_provider(name)(api_key) if api_key else None
+
+
+def _credential_hint(name: str) -> str:
+    """Return the hint for the credentials a provider needs."""
+    if name == "adobe":
+        return "Set ADOBE_CLIENT_ID and ADOBE_CLIENT_SECRET."
+    if name == "google_drive":
+        return "Set GOOGLE_DRIVE_CREDENTIALS."
+    return f"Set {name.upper()}_API_KEY."
 
 
 def convert_with_failover(

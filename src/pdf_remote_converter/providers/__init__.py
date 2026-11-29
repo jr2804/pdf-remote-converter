@@ -11,24 +11,29 @@ from pdf_remote_converter.providers.libreoffice import LibreOfficeProvider
 from pdf_remote_converter.providers.models import ConversionResult
 from pdf_remote_converter.providers.zamzar import ZamzarProvider
 
+PROVIDERS: dict[str, type[ProviderBackend]] = {
+    "cloudconvert": CloudConvertProvider,
+    "adobe": AdobeProvider,
+    "apyhub": ApyHubProvider,
+    "google_drive": GoogleDriveProvider,
+    "zamzar": ZamzarProvider,
+    "libreoffice": LibreOfficeProvider,
+}
+
+PROVIDER_NAMES: tuple[str, ...] = tuple(PROVIDERS)
+
 
 def get_provider(name: str) -> type[ProviderBackend]:
     """Return the provider backend class for the given name."""
-    providers = {
-        "cloudconvert": CloudConvertProvider,
-        "adobe": AdobeProvider,
-        "apyhub": ApyHubProvider,
-        "google_drive": GoogleDriveProvider,
-        "zamzar": ZamzarProvider,
-        "libreoffice": LibreOfficeProvider,
-    }
-    if name not in providers:
+    if name not in PROVIDERS:
         msg = f"Provider '{name}' is not registered."
         raise ValueError(msg)
-    return providers[name]
+    return PROVIDERS[name]
 
 
 __all__ = [
+    "PROVIDERS",
+    "PROVIDER_NAMES",
     "AbstractProvider",
     "AdobeProvider",
     "ApyHubProvider",

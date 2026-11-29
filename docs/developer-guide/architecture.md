@@ -16,7 +16,9 @@ architecture to support multiple cloud API backends with failover and HTTP cachi
 | [`Converter`](../reference/api.md) | High-level facade for document conversion. |
 | [`Router`](../reference/api.md) | Provider selection and failover logic. |
 | [`ProviderBackend`](../reference/providers.md) | Protocol for provider implementations. |
-| [`Config`](../reference/api.md) | Pydantic settings for environment variables. |
+| [`ProviderSettings`](../reference/api.md) | Pydantic settings for environment variables. |
+| `settings.py` | `load_settings()`: environment, then the configuration file, then the secret store. Also the chain and the `config` get/set/list API. |
+| `userconfig.py` | The per-user configuration file (`~/.config/pdf-remote-converter/config.toml`) and the SecretSpec store (`secretspec.toml`). |
 | HTTP Client | Hishel-cached `httpx` client for API requests. |
 
 ### Provider Architecture
@@ -46,7 +48,9 @@ The `Router` selects providers based on:
 
 1. **Health**: `is_healthy()` returns `True`.
 1. **Quota**: `quota_remaining > 0`.
-1. **Preference Order**: CloudConvert → Adobe → ApyHub → Google Drive → Zamzar.
+1. **Preference Order**: the `provider_preference` chain of the configuration file (default:
+   CloudConvert → Adobe → ApyHub → Google Drive → Zamzar → LibreOffice). An explicitly set
+   `PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER` is moved to the front.
 
 Failover occurs on:
 
@@ -57,5 +61,5 @@ Failover occurs on:
 ### Related
 
 - [Adding a New Provider](providers.md) - Extend the provider architecture.
-- [High-Level API](../reference/api.md) - API reference for `Converter` and `Config`.
+- [High-Level API](../reference/api.md) - API reference for `Converter` and `ProviderSettings`.
 - [Provider Protocols](../reference/providers.md) - Detailed protocol definitions.

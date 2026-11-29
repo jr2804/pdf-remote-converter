@@ -57,6 +57,23 @@ pdf-remote-converter quota [OPTIONS]
 
 See [Quota and usage](quota.md) for what each provider reports.
 
+#### `config`
+
+Read and write the per-user configuration. See [Configuration](configuration.md).
+
+```bash
+pdf-remote-converter config COMMAND
+```
+
+##### Commands
+
+| Command | Description |
+|---------|-------------|
+| `path` | Print the path of the configuration file. |
+| `list` | Print every configuration value. Secrets are shown as `(set)`, never in plain text. |
+| `get NAME` | Print one value. Exits with `1` when it is not set or the name is unknown. |
+| `set NAME [VALUE]` | Store a value: the chain and the parameters in the configuration file, the credentials in the secret store. Without `VALUE` it is prompted for without echo. |
+
 ### Global Options
 
 | Option | Description |
@@ -96,4 +113,4 @@ pdf-remote-converter convert --force --verbose input.docx output.pdf
 ### Related
 
 - [Quickstart](quickstart.md) - Basic usage examples.
-- [Configuration](configuration.md) - Environment variables and settings.
+- [Configuration](configuration.md) - Environment variables, the configuration file and the secret store.

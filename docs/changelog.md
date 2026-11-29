@@ -14,6 +14,10 @@ within the month: releases are cut automatically from `main`, and the Git tag is
 
 #### Added
 
+- Per-user configuration file `~/.config/pdf-remote-converter/config.toml`, holding the provider fallback chain, the non-secret settings and the pointer to the secret store
+- `pdf-remote-converter config get|set|list|path` commands for reading and writing the configuration
+- Credentials stored through [SecretSpec](https://secretspec.dev/), so they stay out of the configuration file and can come from any provider that backend supports
+- Configuration precedence: environment > configuration file > secret store
 - Self-hosted LibreOffice backend (Gotenberg): Word, Excel, PowerPoint and OpenDocument files converted to PDF by a local service, free and without an API key
 - `PDF_REMOTE_CONVERTER_LIBREOFFICE_URL` environment variable pointing the LibreOffice backend at a Gotenberg instance
 - `pdf-remote-converter quota` command reporting the remaining allowance of every provider, with `--provider` and `--json` options

@@ -1,6 +1,6 @@
 [project]
 name = "pdf-remote-converter"
-version = "2026.11.5"
+version = "2026.11.6"
 description = "Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier."
 readme = "README.md"
 license = { text = "MIT" }
@@ -23,6 +23,8 @@ dependencies = [
     "pdfservices-sdk>=4.0.0",
     "python-docx>=1.0.0",
     "google-auth>=2.53.0",
+    "secretspec>=0.21",
+    "tomlkit>=0.13",
 ]
 
 [project.urls]

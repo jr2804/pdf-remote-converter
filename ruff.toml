@@ -60,8 +60,11 @@ ignore = [
 ]
 
 [lint.per-file-ignores]
-# Use of assert statements in tests is pytest default behavior
-"tests/**/*.py" = ["S101"]
+# Use of assert statements in tests is pytest default behavior.
+# S105/S106: the test values are placeholders, not credentials.
+"tests/**/*.py" = ["S101", "S105", "S106"]
+# S105: `SECRET_STORE_DIR_NAME` is a directory name, not a password.
+"src/pdf_remote_converter/userconfig.py" = ["S105"]
 
 [lint.pylint]
 max-locals = 20

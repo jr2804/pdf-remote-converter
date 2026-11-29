@@ -4,9 +4,94 @@ title: Configuration
 
 ## Configuration
 
-PDF Remote Converter uses environment variables for configuration. Set these in your shell or a `.env` file.
+PDF Remote Converter reads its configuration from three places. A value from
+a higher place wins over the same value from a lower one:
 
-### Environment Variables
+1. **Environment variables** — set in your shell or a `.env` file.
+2. **The user configuration file** — `~/.config/pdf-remote-converter/config.toml` (or
+   `$XDG_CONFIG_HOME/pdf-remote-converter/config.toml`), holding the provider fallback chain and the non-secret parameters.
+3. **The secret store** — the credentials, managed through [SecretSpec](https://github.com/ahmetkidav/secretspec) and stored outside the configuration file.
+
+### User Configuration File
+
+The file is created on the first `pdf-remote-converter config set`. Its path is printed by `pdf-remote-converter config path`.
+
+```toml
+# The order the providers are tried in. The first one with credentials is used;
+# the others are the fallbacks.
+provider_preference = ["cloudconvert", "adobe", "apyhub", "google_drive", "zamzar", "libreoffice"]
+
+# Non-secret parameters; the same names as the environment variables, in lower case.
+[settings]
+poll_timeout_min = 60
+cache_dir = "~/.cache/pdf-remote-converter"
+libreoffice_url = "http://localhost:3000" # endpoint of a self-hosted Gotenberg service
+
+# Where the credentials come from.
+[secrets]
+provider = "file:~/.config/pdf-remote-converter/secrets" # the default
+profile = "default"
+```
+
+| Key | Description | Default |
+|-----|-------------|---------|
+| `provider_preference` | The fallback chain. Every provider may appear at most once; a subset is allowed. A provider that is not configured is skipped. | `["cloudconvert", "adobe", "apyhub", "google_drive", "zamzar", "libreoffice"]` |
+| `[settings]` | Any setting from the table below, by its lower-case name. Credentials are rejected here. | |
+| `[secrets] provider` | A single SecretSpec provider URI. | `file:<config dir>/secrets` |
+| `[secrets] providers` | A chain of SecretSpec provider URIs, tried in order. Mutually exclusive with `provider`. | |
+| `[secrets] profile` | The SecretSpec profile to read. | `default` |
+| `[secrets] spec` | Path to a SecretSpec specification. | the bundled `secretspec.toml` |
+| `[secrets] reason` | The reason handed to SecretSpec, which prompts may show. | `pdf-remote-converter provider credentials` |
+
+Every environment variable that is not a credential has a name in the
+`[settings]` table, the field name of the same setting:
+
+| Environment variable | Name in `[settings]` |
+|----------------------|----------------------|
+| `PDF_REMOTE_CONVERTER_CACHE_DIR` | `cache_dir` |
+| `PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER` | `default_provider` |
+| `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN` | `poll_timeout_min` |
+| `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX` | `poll_timeout_max` |
+| `PDF_REMOTE_CONVERTER_LIBREOFFICE_URL` | `libreoffice_url` |
+
+The credentials are the declared secrets `CLOUDCONVERT_API_KEY`,
+`ADOBE_CLIENT_ID`, `ADOBE_CLIENT_SECRET`, `APYHUB_API_KEY`, `ZAMZAR_API_KEY`,
+`GOOGLE_DRIVE_CREDENTIALS` and `PDF_REMOTE_CONVERTER_API_KEY`. They are read
+from the environment or from the secret store, and the configuration file only
+says where the store is.
+
+### The `config` Command
+
+```bash
+pdf-remote-converter config path                          # print the configuration file path
+pdf-remote-converter config list                          # show every value; secrets show as (set)
+pdf-remote-converter config get provider_preference       # print one value
+pdf-remote-converter config set provider_preference "zamzar, cloudconvert"   # reorder the fallback chain
+pdf-remote-converter config set poll_timeout_min 45       # store a parameter
+pdf-remote-converter config set CLOUDCONVERT_API_KEY      # no value: read it from a hidden prompt
+pdf-remote-converter config set ADOBE_CLIENT_ID           # one name per credential
+```
+
+Leave the value out to be prompted for it without echo; prefer that for
+credentials, since a value on the command line lands in the shell history.
+`config set` accepts the credential names and the lower-case setting names. A
+credential is written to the secret store, never to the configuration file; the
+file store is the only provider the command can write to. An environment
+variable with the same name still wins over a stored credential.
+
+### Python API
+
+```python
+from pdf_remote_converter.settings import get_config_value, list_config_values, set_config_value
+
+set_config_value("provider_preference", "zamzar, cloudconvert")
+get_config_value("poll_timeout_min")   # "60"
+list_config_values()                   # every value, by name
+```
+
+`Converter()` and `query_quota()` pick the stored configuration up on their own; `ProviderSettings()` reads the environment only.
+
+### Environment Variable Reference
 
 | Variable | Description | Default |
 |----------|-------------|---------|
@@ -38,6 +123,7 @@ PDF_REMOTE_CONVERTER_API_KEY=fallback_api_key
 
 ### Related
 
+- [CLI Reference](cli.md) - The `config` command.
 - [Quickstart](quickstart.md) - Basic usage examples.
 - [Supported Providers](providers.md) - Provider-specific configuration details.
 - [Google Drive Setup](google-drive-setup.md) - How to obtain service account credentials.

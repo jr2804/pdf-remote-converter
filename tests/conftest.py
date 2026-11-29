@@ -80,6 +80,18 @@ class EnvSettings(BaseSettings):
     zamzar_api_key: str | None = None
 
 
+@pytest.fixture(autouse=True)
+def isolated_user_config(tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Point the user configuration at a temporary directory.
+
+    Without this the tests would read the configuration file of whoever runs
+    them, which makes the results depend on the machine.
+    """
+    config_home = tmp_path_factory.mktemp("xdg-config")
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
+    return config_home
+
+
 @pytest.fixture(scope="session")
 def data_dir() -> Path:
     """Return the path to the test data directory."""

@@ -60,7 +60,9 @@ What you get, and what you give up:
 The endpoint defaults to `http://localhost:3000`. The backend joins the
 automatic failover chain only once `PDF_REMOTE_CONVERTER_LIBREOFFICE_URL` is
 set; selecting it explicitly always works, and then the default endpoint is
-used.
+used. The endpoint can also be stored in the
+[configuration file](configuration.md) as `libreoffice_url` in the `[settings]`
+table.
 
 ### Failover Behavior
 
