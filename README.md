@@ -4,6 +4,10 @@
 [![Python](https://img.shields.io/pypi/pyversions/pdf-remote-converter.svg)](https://pypi.org/project/pdf-remote-converter/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+<p align="center">
+  <img src="assets/banner.jpg" alt="PDF Remote Converter — one interface, many conversion providers: Word, Excel, PowerPoint and .doc files are converted to PDF by remote cloud conversion services, with a free quota" width="100%" />
+</p>
+
 ## Which problem does this tool solve?
 
 PDF Remote Converter turns documents you already have — mainly MS Office files (Word, Excel,
@@ -254,8 +258,9 @@ pdf-remote-converter/
 
 ## Versioning
 
-This project uses **Calendar Versioning** (`YYYY.MM.DD`). The version lives in
-`pyproject.toml` and the release tag is `v<YYYY.MM.DD>`.
+This project uses **Calendar Versioning** (`YYYY.MM.N`), where `N` is the release counter
+within the month. The version lives in `pyproject.toml` and the release tag is
+`v<YYYY.MM.N>`.
 
 - Releases are cut automatically from `main` by the GitHub Actions release workflow
 - Publishing to PyPI uses trusted publishing (OIDC), so no API token is stored
