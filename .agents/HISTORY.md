@@ -7,7 +7,8 @@ Acts as simple long-term memory for the project.
 
 | Date       | Decision   | Rationale   | Git ref          |
 | ---------- | ---------- | ----------- | ---------------- |
-| YYYY-MM-DD | [describe] | [why]       | [commit hash/tag] |
+| 2026-11-29 | CalVer counter is `YYYY.MM.N`, where `N` counts releases within the month | `v2026.11.1` was cut on Nov 29, so `N` is not the day of month. README and `docs/changelog.md` still said `YYYY.MM.DD`; corrected. | 68f75b8, this PR |
+| 2026-11-29 | README banner uses a relative `assets/banner.jpg` path | Relative paths render on GitHub. On PyPI the long description is Camo-proxied, which 404s relative image paths — the banner shows broken there. | this PR |
 
 ## Guidance
 

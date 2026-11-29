@@ -137,6 +137,7 @@ Top-level boundaries in this project:
 - `tests/` (test suite)
 - `docs/` (documentation — `user-guide/`, `developer-guide/`, `reference/`)
 - `scripts/` (release-notes and credits tooling)
+- `assets/` (README banner artwork)
 - `.github/workflows/` (CI, docs deploy, release + Forge mirror)
 - `.config/mise/` (task/tooling configuration)
 - `.config/mise/conf.d/` (dev-feature MCP and skills task fragments)
