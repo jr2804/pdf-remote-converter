@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import sys
 from pathlib import Path
 
 from pdf_remote_converter.cli import args
+from pdf_remote_converter.cli.render import format_quota_table, quota_to_dict
 from pdf_remote_converter.config import ProviderSettings
 from pdf_remote_converter.logging import setup_logging
+from pdf_remote_converter.quota import query_quota
 from pdf_remote_converter.router import (
     convert_with_failover,
     get_configured_providers,
@@ -69,3 +72,28 @@ def convert(
     except Exception as exc:
         print(f"Error: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
+
+
+# Quota command
+
+
+def quota(
+    *,
+    provider: args.Provider = None,
+    json_output: args.JsonOutput = False,
+    verbose: args.Verbose = False,
+) -> None:
+    """Show quota and usage information for the provider backends."""
+    setup_logging(verbose)
+
+    try:
+        reports = query_quota(ProviderSettings(), provider)
+    except Exception as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        raise SystemExit(1) from exc
+
+    if json_output:
+        print(json.dumps([quota_to_dict(report) for report in reports], indent=2))
+        return
+
+    print(format_quota_table(reports))

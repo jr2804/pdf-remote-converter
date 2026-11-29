@@ -14,6 +14,8 @@ within the month: releases are cut automatically from `main`, and the Git tag is
 
 #### Added
 
+- `pdf-remote-converter quota` command reporting the remaining allowance of every provider, with `--provider` and `--json` options
+- `query_quota()` API returning a `QuotaInfo` per provider, with live figures from CloudConvert, Zamzar and Google Drive
 - Banner artwork (`assets/banner.jpg`) at the top of the README, showing the five supported providers
 - ApyHub provider: synchronous Word/Spreadsheet/Presentation to PDF conversion via three dedicated endpoints
 - Adaptive timeout estimation based on document complexity (paragraphs, tables, images) for .docx files

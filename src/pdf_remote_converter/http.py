@@ -32,6 +32,16 @@ def create_uncached_client() -> httpx.Client:
     return httpx.Client()
 
 
+def cache_bypass() -> dict[str, dict[str, float]]:
+    """Return request extensions that keep a response out of the cache.
+
+    Hishel stores the response with a zero lifetime, so it is never served from
+    the cache and every request goes to the origin. Quota balances must never be
+    stale, so quota queries are sent with these extensions.
+    """
+    return {"caching": {"ttl": 0, "tti": 0}}
+
+
 def is_from_cache(response: httpx.Response) -> bool:
     """Return whether a response was served from the HTTP cache.
 

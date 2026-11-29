@@ -12,7 +12,8 @@ from pdf_remote_converter.providers import (
     ZamzarProvider,
     get_provider,
 )
-from pdf_remote_converter.providers.models import ConversionResult
+from pdf_remote_converter.providers.models import ConversionResult, QuotaInfo, QuotaSource
+from pdf_remote_converter.quota import query_quota
 
 __all__ = [
     "AdobeProvider",
@@ -21,7 +22,10 @@ __all__ = [
     "ConversionResult",
     "Converter",
     "GoogleDriveProvider",
+    "QuotaInfo",
+    "QuotaSource",
     "ZamzarProvider",
     "__version__",
     "get_provider",
+    "query_quota",
 ]

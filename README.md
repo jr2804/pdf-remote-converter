@@ -55,6 +55,7 @@ Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/
 - **HTTP Caching**: Hishel-backed RFC 9111 caching for provider downloads (`--force` to bypass)
 - **CLI and Library**: Use as a command-line tool or Python library
 - **Automatic Failover**: Seamless fallback when providers are unavailable or quota exhausted
+- **Quota Reporting**: See the remaining allowance of every provider with `pdf-remote-converter quota`
 - **Modern Python**: Built with Python 3.13+, strict type checking, and 100% test coverage
 - **Easy Configuration**: Environment variable-based setup with fallback API key support
 
@@ -117,6 +118,23 @@ pdf-remote-converter convert --verbose input.docx output.pdf
 # Show help and available options
 pdf-remote-converter convert --help
 ```
+
+### CLI: Check the Remaining Quota
+
+```bash
+# Show the quota and usage of every provider
+pdf-remote-converter quota
+
+# Restrict the report to one provider
+pdf-remote-converter quota --provider zamzar
+
+# Emit the report as JSON
+pdf-remote-converter quota --json
+```
+
+CloudConvert, Zamzar and Google Drive report live figures. Adobe and ApyHub
+expose no usage endpoint, so their free-tier limit is shown instead. See
+[Quota and Usage](docs/user-guide/quota.md) for the details.
 
 ### Configuration
 
@@ -207,6 +225,15 @@ result = converter.convert("input.xlsx", "output.pdf")
 # Provide API key programmatically
 converter = Converter(provider="cloudconvert", api_key="your_key")
 result = converter.convert("input.pptx", "output.pdf")
+```
+
+### Checking the Quota
+
+```python
+from pdf_remote_converter import query_quota
+
+for report in query_quota():
+    print(f"{report.provider}: {report.remaining} {report.unit} ({report.source})")
 ```
 
 ## Development

@@ -16,9 +16,9 @@ from pdf_remote_converter.exceptions import (
     QuotaExceededError,
     RateLimitError,
 )
-from pdf_remote_converter.http import create_cached_client, is_from_cache
+from pdf_remote_converter.http import cache_bypass, create_cached_client, is_from_cache
 from pdf_remote_converter.providers.base import AbstractProvider
-from pdf_remote_converter.providers.models import ConversionResult
+from pdf_remote_converter.providers.models import ConversionResult, QuotaInfo, QuotaSource
 
 
 class ZamzarProvider(AbstractProvider):
@@ -26,13 +26,14 @@ class ZamzarProvider(AbstractProvider):
 
     BASE_URL = "https://api.zamzar.com/v1"
     MAX_FILE_SIZE = 1 * 1024 * 1024  # 1MB free tier limit
+    monthly_quota = 100
+    quota_detail = "Free tier: 100 conversion credits per month. Zamzar reports the live balance."
 
     def __init__(self, api_key: str, http_client: httpx.Client | None = None, *, poll_timeout: int = 120) -> None:
         """Initialize Zamzar provider with API key and HTTP client."""
         self.api_key = api_key
         self.http_client = http_client or create_cached_client()
         self.supported_formats = {"doc", "docx", "xls", "xlsx", "ppt", "pptx"}
-        self.monthly_quota = 100
         self.quota_remaining = self.monthly_quota
         self.name = "zamzar"
         self.poll_timeout = poll_timeout
@@ -45,6 +46,53 @@ class ZamzarProvider(AbstractProvider):
     def is_healthy(self) -> bool:
         """Return True when the provider is available and configured."""
         return bool(self.api_key) and self.quota_remaining > 0
+
+    def get_quota(self) -> QuotaInfo:
+        """Return the remaining conversion credits reported by Zamzar.
+
+        Zamzar has no quota endpoint: the remaining credits are response headers
+        that accompany every API response.
+        """
+        response = self._request_raw("GET", f"{self.BASE_URL}/formats/", extensions=cache_bypass())
+
+        remaining = self._parse_header(response, "Zamzar-Credits-Remaining")
+        if remaining is None:
+            test_remaining = self._parse_header(response, "Zamzar-Test-Credits-Remaining")
+            if test_remaining is not None:
+                remaining = test_remaining
+
+        extras: list[tuple[str, str]] = []
+        test_credits = self._parse_header(response, "Zamzar-Test-Credits-Remaining")
+        if test_credits is not None:
+            extras.append(("test credits remaining", str(test_credits)))
+        for header, label in (
+            ("X-RateLimit-Limit", "rate limit"),
+            ("X-RateLimit-Remaining", "rate limit remaining"),
+            ("X-RateLimit-Reset", "rate limit resets at"),
+        ):
+            value = response.headers.get(header)
+            if value:
+                extras.append((label, value))
+
+        if remaining is None:
+            return QuotaInfo(
+                provider=self.name,
+                unit="credits",
+                source=QuotaSource.REMOTE,
+                detail="Zamzar did not report a remaining-credits header.",
+                extras=tuple(extras),
+            )
+
+        self.quota_remaining = remaining
+        return QuotaInfo(
+            provider=self.name,
+            limit=None,
+            remaining=remaining,
+            unit="credits",
+            source=QuotaSource.REMOTE,
+            detail="Remaining conversion credits.",
+            extras=tuple(extras),
+        )
 
     def _perform_convert(self, input_path: Path, output_path: Path) -> ConversionResult:
         """Convert the input Office document to PDF using Zamzar."""
@@ -130,6 +178,17 @@ class ZamzarProvider(AbstractProvider):
                 raise ConversionError("Zamzar conversion failed during processing.")
             time.sleep(1)
         raise ConversionError(f"Zamzar conversion polling timed out after {self.poll_timeout}s.")
+
+    @staticmethod
+    def _parse_header(response: httpx.Response, name: str) -> int | None:
+        """Return an integer response header, or None when it is absent."""
+        value = response.headers.get(name)
+        if value is None:
+            return None
+        try:
+            return int(value)
+        except ValueError:
+            return None
 
     @staticmethod
     def _extract_data(response: httpx.Response) -> dict[str, Any]:

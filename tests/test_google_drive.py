@@ -24,6 +24,7 @@ from pdf_remote_converter.providers.google_drive import (
     IMPORT_MIME_TYPES,
     GoogleDriveProvider,
 )
+from pdf_remote_converter.providers.models import QuotaSource
 
 
 class DummyClient(httpx.Client):
@@ -497,6 +498,56 @@ def test_error_message_without_message_field(tmp_path: Path) -> None:
 
     with pytest.raises(ConversionError, match="status 400"):
         provider.convert(input_path, output_path)
+
+
+def test_google_drive_quota_reports_storage_quota(tmp_path: Path) -> None:
+    """Ensure the Drive storage quota is reported in bytes."""
+    response = httpx.Response(
+        200,
+        json={
+            "storageQuota": {
+                "limit": "1000",
+                "usage": "400",
+                "usageInDrive": "300",
+                "usageInDriveTrash": "100",
+            }
+        },
+    )
+    provider = _make_provider(tmp_path, [response])
+
+    info = provider.get_quota()
+
+    assert info.provider == "google_drive"
+    assert info.limit == 1000
+    assert info.remaining == 600
+    assert info.used == 400
+    assert info.unit == "bytes"
+    assert info.source is QuotaSource.REMOTE
+    assert dict(info.extras)["used in Drive"] == "300 bytes"
+
+
+def test_google_drive_quota_without_storage_quota(tmp_path: Path) -> None:
+    """Ensure a response without a storage quota reports unknown figures."""
+    provider = _make_provider(tmp_path, [httpx.Response(200, json={})])
+
+    info = provider.get_quota()
+
+    assert info.limit is None
+    assert info.remaining is None
+    assert info.used is None
+    assert info.extras == ()
+
+
+def test_google_drive_quota_ignores_non_numeric_values(tmp_path: Path) -> None:
+    """Ensure non-numeric byte counts are ignored rather than raising."""
+    response = httpx.Response(200, json={"storageQuota": {"limit": "many", "usage": "400"}})
+    provider = _make_provider(tmp_path, [response])
+
+    info = provider.get_quota()
+
+    assert info.limit is None
+    assert info.remaining is None
+    assert dict(info.extras)["used"] == "400 bytes"
 
 
 def _make_provider(tmp_path: Path, responses: list[httpx.Response] | None = None) -> GoogleDriveProvider:

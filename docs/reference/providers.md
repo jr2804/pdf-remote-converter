@@ -11,7 +11,7 @@ All providers must implement the `ProviderBackend` protocol.
 ```python
 from pathlib import Path
 from typing import Protocol
-from pdf_remote_converter.providers.models import ConversionResult
+from pdf_remote_converter.providers.models import ConversionResult, QuotaInfo
 
 
 class ProviderBackend(Protocol):
@@ -47,6 +47,16 @@ class ProviderBackend(Protocol):
             bool: True if healthy, False otherwise.
         """
         ...
+
+    def get_quota(self) -> QuotaInfo:
+        """
+        Return the provider's quota and usage information.
+
+        Returns:
+            QuotaInfo: The quota figures, or the documented free-tier limit
+            when the provider exposes no usage endpoint.
+        """
+        ...
 ```
 
 ### `ConversionResult`
@@ -55,12 +65,36 @@ class ProviderBackend(Protocol):
 from dataclasses import dataclass
 
 
-@dataclass
+@dataclass(frozen=True, slots=True)
 class ConversionResult:
+    output_path: Path
     provider: str
-    success: bool
-    file_size: int
-    details: str | None = None
+    from_cache: bool
+    credits_used: int
+```
+
+### `QuotaInfo`
+
+```python
+from dataclasses import dataclass
+from enum import StrEnum
+
+
+class QuotaSource(StrEnum):
+    REMOTE = "remote"
+    STATIC = "static"
+    UNAVAILABLE = "unavailable"
+
+
+@dataclass(frozen=True, slots=True)
+class QuotaInfo:
+    provider: str
+    limit: int | None = None
+    remaining: int | None = None
+    unit: str = "conversions"
+    source: QuotaSource = QuotaSource.STATIC
+    detail: str | None = None
+    extras: tuple[tuple[str, str], ...] = ()
 ```
 
 ### Provider Implementations

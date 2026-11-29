@@ -14,9 +14,9 @@ from pdf_remote_converter.exceptions import (
     QuotaExceededError,
     RateLimitError,
 )
-from pdf_remote_converter.http import create_cached_client, is_from_cache
+from pdf_remote_converter.http import cache_bypass, create_cached_client, is_from_cache
 from pdf_remote_converter.providers.base import AbstractProvider
-from pdf_remote_converter.providers.models import ConversionResult
+from pdf_remote_converter.providers.models import ConversionResult, QuotaInfo, QuotaSource
 
 
 class CloudConvertProvider(AbstractProvider):
@@ -24,13 +24,14 @@ class CloudConvertProvider(AbstractProvider):
 
     BASE_URL = "https://api.cloudconvert.com"
     SYNC_URL = "https://sync.api.cloudconvert.com"
+    monthly_quota = 300
+    quota_detail = "Free tier: 10 conversion credits per day, reset daily (about 300 per month)."
 
     def __init__(self, api_key: str, http_client: httpx.Client | None = None, *, poll_timeout: int = 120) -> None:
         """Initialize CloudConvert provider with API key and HTTP client."""
         self.api_key = api_key
         self.http_client = http_client or create_cached_client()
         self.supported_formats = {"doc", "docx", "xls", "xlsx", "ppt", "pptx"}
-        self.monthly_quota = 300
         self.quota_remaining = self.monthly_quota
         self.name = "cloudconvert"
         self.poll_timeout = poll_timeout
@@ -38,6 +39,30 @@ class CloudConvertProvider(AbstractProvider):
     def is_healthy(self) -> bool:
         """Return True when the provider is available and configured."""
         return bool(self.api_key) and self.quota_remaining > 0
+
+    def get_quota(self) -> QuotaInfo:
+        """Return the remaining conversion credits reported by CloudConvert.
+
+        CloudConvert has no dedicated quota endpoint: the current user's credit
+        balance is part of the ``GET /v2/users/me`` response, where ``data.credits``
+        is documented as the remaining conversion credits.
+        """
+        response = self._request_raw("GET", f"{self.BASE_URL}/v2/users/me", extensions=cache_bypass())
+        user = self._extract_data(response)
+        credits = user.get("credits")
+        if not isinstance(credits, int):
+            msg = "CloudConvert user response did not contain a credits count."
+            raise ConversionError(msg)
+
+        self.quota_remaining = credits
+        return QuotaInfo(
+            provider=self.name,
+            limit=None,
+            remaining=credits,
+            unit="credits",
+            source=QuotaSource.REMOTE,
+            detail="Remaining conversion credits.",
+        )
 
     def _perform_convert(self, input_path: Path, output_path: Path) -> ConversionResult:
         """Convert the input Office document to PDF using CloudConvert."""

@@ -15,6 +15,7 @@ from pdf_remote_converter.exceptions import (
     ProviderUnavailableError,
     QuotaExceededError,
 )
+from pdf_remote_converter.providers.models import QuotaSource
 from pdf_remote_converter.providers.zamzar import ZamzarProvider
 
 
@@ -338,3 +339,59 @@ def test_zamzar_polling_timeout(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 
     with pytest.raises(ConversionError, match="polling timed out after 1s"):
         provider.convert(input_path, output_path)
+
+
+def test_zamzar_quota_reads_credits_header() -> None:
+    """Ensure the remaining credits are read from the response headers."""
+    response = httpx.Response(
+        200,
+        json={},
+        headers={
+            "Zamzar-Credits-Remaining": "17",
+            "Zamzar-Test-Credits-Remaining": "3",
+            "X-RateLimit-Limit": "60",
+            "X-RateLimit-Remaining": "58",
+            "X-RateLimit-Reset": "1700000000",
+        },
+    )
+    provider = ZamzarProvider(api_key="token", http_client=DummyClient([response]))
+
+    info = provider.get_quota()
+
+    assert info.remaining == 17
+    assert info.unit == "credits"
+    assert info.source is QuotaSource.REMOTE
+    assert provider.quota_remaining == 17
+    assert dict(info.extras)["rate limit"] == "60"
+    assert dict(info.extras)["test credits remaining"] == "3"
+
+
+def test_zamzar_quota_falls_back_to_test_credits_header() -> None:
+    """Ensure the sandbox credit header is used when the production one is absent."""
+    response = httpx.Response(200, json={}, headers={"Zamzar-Test-Credits-Remaining": "5"})
+    provider = ZamzarProvider(api_key="token", http_client=DummyClient([response]))
+
+    info = provider.get_quota()
+
+    assert info.remaining == 5
+
+
+def test_zamzar_quota_without_credits_header() -> None:
+    """Ensure a response without credit headers reports no remaining credits."""
+    provider = ZamzarProvider(api_key="token", http_client=DummyClient([httpx.Response(200, json={})]))
+
+    info = provider.get_quota()
+
+    assert info.remaining is None
+    assert info.source is QuotaSource.REMOTE
+    assert "remaining-credits header" in (info.detail or "")
+
+
+def test_zamzar_quota_ignores_non_numeric_header() -> None:
+    """Ensure a non-numeric credit header is ignored rather than raising."""
+    response = httpx.Response(200, json={}, headers={"Zamzar-Credits-Remaining": "many"})
+    provider = ZamzarProvider(api_key="token", http_client=DummyClient([response]))
+
+    info = provider.get_quota()
+
+    assert info.remaining is None

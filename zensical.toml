@@ -18,6 +18,7 @@ nav = [
     { "CLI reference" = "user-guide/cli.md" },
     { "Configuration" = "user-guide/configuration.md" },
     { "Supported providers" = "user-guide/providers.md" },
+    { "Quota and usage" = "user-guide/quota.md" },
     { "Google Drive setup" = "user-guide/google-drive-setup.md" },
     { "Troubleshooting" = "user-guide/troubleshooting.md" },
   ] },

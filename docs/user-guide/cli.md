@@ -38,6 +38,25 @@ Both arguments are positional-only: they must be passed as arguments, not as
 | `--verbose`, `-v` | Enable verbose (debug) logging. |
 | `--help` | Show the command help and exit. |
 
+#### `quota`
+
+Show the quota and usage of the provider backends.
+
+```bash
+pdf-remote-converter quota [OPTIONS]
+```
+
+##### Options
+
+| Option | Description |
+|--------|-------------|
+| `--provider`, `-p` | Restrict the report to a single provider. Defaults to all providers. |
+| `--json` | Emit the report as JSON. Defaults to `--no-json`. |
+| `--verbose`, `-v` | Enable verbose (debug) logging. |
+| `--help` | Show the command help and exit. |
+
+See [Quota and usage](quota.md) for what each provider reports.
+
 ### Global Options
 
 | Option | Description |

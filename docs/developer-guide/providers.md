@@ -34,6 +34,11 @@ class NewProvider(ProviderBackend):
     def is_healthy(self) -> bool:
         # Implement health check logic here.
         return True
+
+    def get_quota(self) -> QuotaInfo:
+        # Implement quota reporting here. The base class reports the
+        # free-tier limit; override it when the provider exposes usage.
+        return super().get_quota()
 ```
 
 ### Step 2: Register the Provider
@@ -77,6 +82,33 @@ def test_new_provider_conversion():
     result = provider.convert(Path("input.docx"), Path("output.pdf"))
     assert result.success
 ```
+
+### Step 6: Report the Quota
+
+If the provider exposes usage, override `get_quota()` and return a `QuotaInfo`.
+Send the request with `extensions=cache_bypass()` so a stale balance is never
+served from the HTTP cache — see `CloudConvertProvider` for an example.
+
+```python
+from pdf_remote_converter.http import cache_bypass
+from pdf_remote_converter.providers.models import QuotaInfo, QuotaSource
+
+
+def get_quota(self) -> QuotaInfo:
+    """Return the remaining credits reported by the provider."""
+    response = self._request_raw("GET", f"{self.BASE_URL}/usage", extensions=cache_bypass())
+    return QuotaInfo(
+        provider=self.name,
+        limit=None,
+        remaining=response.json()["remaining"],
+        unit="credits",
+        source=QuotaSource.REMOTE,
+        detail="Remaining conversion credits.",
+    )
+```
+
+A provider without a usage endpoint needs no override: the base implementation
+reports the free-tier limit.
 
 ### Related
 
