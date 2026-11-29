@@ -106,6 +106,7 @@ class QuotaInfo:
 | ApyHub | `providers/apyhub.py` | `ApyHubProvider` |
 | Google Drive | `providers/google_drive.py` | `GoogleDriveProvider` |
 | Zamzar | `providers/zamzar.py` | `ZamzarProvider` |
+| LibreOffice (Gotenberg) | `providers/libreoffice.py` | `LibreOfficeProvider` |
 
 ### Related
 

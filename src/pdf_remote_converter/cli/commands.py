@@ -43,19 +43,18 @@ def convert(
     settings = ProviderSettings()
     if api_key:
         settings.api_key = api_key
-    providers = get_configured_providers(settings)
-
-    if not providers:
-        print("Error: No providers configured. Set at least one API key.", file=sys.stderr)
-        raise SystemExit(1)
 
     if provider:
         try:
-            selected = select_provider(provider, settings)
-            providers = [selected]
+            providers = [select_provider(provider, settings)]
         except Exception as exc:
             print(f"Error: {exc}", file=sys.stderr)
             raise SystemExit(1) from exc
+    else:
+        providers = get_configured_providers(settings)
+        if not providers:
+            print("Error: No providers configured. Set at least one API key.", file=sys.stderr)
+            raise SystemExit(1)
 
     try:
         result = convert_with_failover(

@@ -36,11 +36,7 @@ class Converter:
         if self.api_key_override:
             settings.api_key = self.api_key_override
 
-        providers = get_configured_providers(settings)
-
-        if self.provider_override:
-            selected = select_provider(self.provider_override, settings)
-            providers = [selected]
+        providers = [select_provider(self.provider_override, settings)] if self.provider_override else get_configured_providers(settings)
 
         return convert_with_failover(
             input_path,

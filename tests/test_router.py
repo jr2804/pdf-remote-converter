@@ -21,6 +21,7 @@ from pdf_remote_converter.exceptions import (
     ProviderUnavailableError,
 )
 from pdf_remote_converter.providers.base import ProviderBackend
+from pdf_remote_converter.providers.libreoffice import LibreOfficeProvider
 from pdf_remote_converter.providers.models import ConversionResult
 from pdf_remote_converter.router import (
     _compute_file_hash,
@@ -252,6 +253,48 @@ def test_select_provider_not_configured(monkeypatch: pytest.MonkeyPatch) -> None
         select_provider("adobe", ProviderSettings(zamzar_api_key="zamzar-key"))
 
 
+def test_select_provider_libreoffice_without_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ensure the self-hosted provider is usable without any credentials."""
+    _clear_provider_env(monkeypatch)
+
+    provider = select_provider("libreoffice", ProviderSettings())
+
+    assert isinstance(provider, LibreOfficeProvider)
+    assert provider.base_url == "http://localhost:3000"
+
+
+def test_select_provider_libreoffice_uses_configured_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ensure the configured endpoint of the self-hosted provider is used."""
+    _clear_provider_env(monkeypatch)
+
+    provider = select_provider("libreoffice", ProviderSettings(libreoffice_url="http://gotenberg:3000"))
+
+    assert isinstance(provider, LibreOfficeProvider)
+    assert provider.base_url == "http://gotenberg:3000"
+
+
+def test_select_provider_unknown_name() -> None:
+    """Ensure an unregistered provider name is refused."""
+    with pytest.raises(ProviderNotConfiguredError, match="not registered"):
+        select_provider("nope", ProviderSettings())
+
+
+def test_get_configured_providers_includes_libreoffice_when_endpoint_is_set(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ensure the self-hosted provider joins the chain once its endpoint is configured."""
+    _clear_provider_env(monkeypatch)
+
+    providers = get_configured_providers(ProviderSettings(libreoffice_url="http://gotenberg:3000"))
+
+    assert [provider.name for provider in providers] == ["libreoffice"]
+
+
+def test_get_configured_providers_excludes_libreoffice_without_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ensure the self-hosted provider stays out of the chain without an endpoint."""
+    _clear_provider_env(monkeypatch)
+
+    assert get_configured_providers(ProviderSettings()) == []
+
+
 def _clear_provider_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """Remove every provider credential from the environment."""
     for name in (
@@ -262,6 +305,7 @@ def _clear_provider_env(monkeypatch: pytest.MonkeyPatch) -> None:
         "ZAMZAR_API_KEY",
         "PDF_REMOTE_CONVERTER_API_KEY",
         "GOOGLE_DRIVE_CREDENTIALS",
+        "PDF_REMOTE_CONVERTER_LIBREOFFICE_URL",
     ):
         monkeypatch.delenv(name, raising=False)
 

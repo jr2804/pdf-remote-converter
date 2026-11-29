@@ -32,7 +32,7 @@ Both arguments are positional-only: they must be passed as arguments, not as
 
 | Option | Description |
 |--------|-------------|
-| `--provider`, `-p` | Use a specific provider (`cloudconvert`, `adobe`, `apyhub`, `google_drive`, `zamzar`). |
+| `--provider`, `-p` | Use a specific provider (`cloudconvert`, `adobe`, `apyhub`, `google_drive`, `zamzar`, `libreoffice`). |
 | `--api-key` | API key for the provider. Overrides the environment variable for this run. |
 | `--force`, `--no-force` | Force a fresh conversion, bypassing the HTTP cache. Defaults to `--no-force`. |
 | `--verbose`, `-v` | Enable verbose (debug) logging. |
@@ -82,6 +82,9 @@ pdf-remote-converter convert input.docx output.pdf
 
 # Pick a provider explicitly
 pdf-remote-converter convert --provider adobe input.pptx output.pdf
+
+# Convert with a self-hosted LibreOffice (Gotenberg) service
+pdf-remote-converter convert --provider libreoffice input.docx output.pdf
 
 # Pass the API key for a single run
 pdf-remote-converter convert --api-key YOUR_KEY --provider zamzar input.docx output.pdf

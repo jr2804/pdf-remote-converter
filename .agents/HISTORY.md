@@ -7,6 +7,7 @@ Acts as simple long-term memory for the project.
 
 | Date       | Decision   | Rationale   | Git ref          |
 | ---------- | ---------- | ----------- | ---------------- |
+| 2026-11-29 | The self-hosted LibreOffice backend is opt-in: it joins the automatic failover chain only once `PDF_REMOTE_CONVERTER_LIBREOFFICE_URL` is set, while `--provider libreoffice` always works and uses the default endpoint `http://localhost:3000` | Most users do not run a Gotenberg service, so probing `localhost:3000` in every failed failover would only add latency and confusing errors. The default endpoint keeps the standalone case — LibreOffice without any cloud credentials — working. | this PR |
 | 2026-11-29 | Quota queries bypass the HTTP cache via the hishel per-request `caching` extension (`ttl=0`, `tti=0`) | A cached balance is a stale balance. The extension keeps the provider's own client — so the injected test client still works — instead of swapping in a second client. | this PR |
 | 2026-11-29 | Adobe and ApyHub report a static free-tier limit; CloudConvert, Zamzar and Google Drive report live figures | Adobe and ApyHub document no usage endpoint at all; CloudConvert returns the credit balance in `GET /v2/users/me`, Zamzar sends it as a response header, and Google Drive exposes the storage quota in `about`. | this PR |
 | 2026-11-29 | CalVer counter is `YYYY.MM.N`, where `N` counts releases within the month | `v2026.11.1` was cut on Nov 29, so `N` is not the day of month. README and `docs/changelog.md` still said `YYYY.MM.DD`; corrected. | 68f75b8, this PR |

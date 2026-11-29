@@ -83,6 +83,18 @@ def test_new_provider_conversion():
     assert result.success
 ```
 
+### A provider without an API key
+
+Not every backend needs credentials. `LibreOfficeProvider` is the reference for
+a self-hosted service: it takes the base URL of the instance instead of a key,
+reports no quota (the limit is the capacity of the host), and turns an
+unreachable service into a `ProviderUnavailableError` so the failover can
+continue.
+
+Such a provider joins the automatic chain only when it is configured, while an
+explicitly requested provider is always built — see
+[Supported Providers](../user-guide/providers.md) for how the routing decides.
+
 ### Step 6: Report the Quota
 
 If the provider exposes usage, override `get_quota()` and return a `QuotaInfo`.

@@ -48,10 +48,54 @@ Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/
 | [ApyHub](https://apyhub.com/) | 5 conversions/day | doc, docx, xls, xlsx, ppt, pptx | Synchronous API, fast response |
 | [Google Drive](https://drive.google.com/) | Unlimited | doc, docx, xls, xlsx, ppt, pptx | Requires service account JSON |
 | [Zamzar](https://developers.zamzar.com/) | 100 credits/month | doc, docx, xls, xlsx, ppt, pptx | 1MB file size limit |
+| [Gotenberg](https://gotenberg.dev/) (self-hosted LibreOffice) | Unlimited | doc, docx, xls, xlsx, ppt, pptx, odt, ods, odp | Free and local, no API key |
+
+## Self-Hosted LibreOffice (Gotenberg)
+
+If you would rather not spend a cloud provider's free quota, run
+[Gotenberg](https://gotenberg.dev/) yourself. It exposes LibreOffice over HTTP,
+so the conversion happens on your own machine and costs nothing:
+
+```bash
+# One container, LibreOffice included
+docker run --rm -p 3000:3000 gotenberg/gotenberg:8
+
+# Point the converter at it (the default is http://localhost:3000)
+export PDF_REMOTE_CONVERTER_LIBREOFFICE_URL=http://localhost:3000
+
+# Use it
+pdf-remote-converter convert --provider libreoffice input.docx output.pdf
+```
+
+Or with Docker Compose:
+
+```yaml
+services:
+  gotenberg:
+    image: gotenberg/gotenberg:8
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+```
+
+The trade-offs are worth knowing:
+
+- **Free and self-hosted** — no API key, no quota, no document leaves your machine.
+- **Fidelity depends on the installed fonts** — a document that uses a font the
+  container does not ship is rendered with a substitute, so the PDF can differ
+  from the original layout.
+- **No OCR and no LLM** — a scanned document stays a scanned document; only
+  LibreOffice's own layout engine is involved.
+
+The backend is opt-in: it only joins the automatic failover chain once
+`PDF_REMOTE_CONVERTER_LIBREOFFICE_URL` is set. Selecting it explicitly always
+works, even without the variable, and then the default endpoint
+`http://localhost:3000` is used.
 
 ## Features
 
-- **Multiple Cloud Providers**: Support for 5 different conversion backends with automatic failover
+- **Multiple Cloud Providers**: Support for 6 different conversion backends with automatic failover
+- **Self-Hosted Backend**: Optional LibreOffice conversion through a local Gotenberg service, free and without an API key
 - **HTTP Caching**: Hishel-backed RFC 9111 caching for provider downloads (`--force` to bypass)
 - **CLI and Library**: Use as a command-line tool or Python library
 - **Automatic Failover**: Seamless fallback when providers are unavailable or quota exhausted
@@ -106,6 +150,9 @@ pdf-remote-converter convert --provider adobe input.pptx output.pdf
 pdf-remote-converter convert --provider apyhub input.xlsx output.pdf
 pdf-remote-converter convert --provider google_drive input.docx output.pdf
 
+# Convert with a self-hosted LibreOffice (Gotenberg) service
+pdf-remote-converter convert --provider libreoffice input.docx output.pdf
+
 # Provide API key via command line
 pdf-remote-converter convert --api-key YOUR_KEY --provider zamzar input.docx output.pdf
 
@@ -156,6 +203,9 @@ export GOOGLE_DRIVE_CREDENTIALS=path/to/service_account.json
 
 # Zamzar (100 credits/month free tier, 1MB max)
 export ZAMZAR_API_KEY=your_api_key
+
+# Optional: Self-hosted LibreOffice service (Gotenberg), default is http://localhost:3000
+export PDF_REMOTE_CONVERTER_LIBREOFFICE_URL=http://localhost:3000
 
 # Optional: Generic fallback API key (used if provider-specific key not set)
 export PDF_REMOTE_CONVERTER_API_KEY=your_fallback_key

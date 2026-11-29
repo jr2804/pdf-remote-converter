@@ -56,6 +56,7 @@ def test_query_quota_without_credentials_reports_static_limits(monkeypatch: pyte
     monkeypatch.delenv("APYHUB_API_KEY", raising=False)
     monkeypatch.delenv("ZAMZAR_API_KEY", raising=False)
     monkeypatch.delenv("PDF_REMOTE_CONVERTER_API_KEY", raising=False)
+    monkeypatch.delenv("PDF_REMOTE_CONVERTER_LIBREOFFICE_URL", raising=False)
 
     reports = query_quota(ProviderSettings())
 
@@ -65,8 +66,9 @@ def test_query_quota_without_credentials_reports_static_limits(monkeypatch: pyte
         "apyhub",
         "google_drive",
         "zamzar",
+        "libreoffice",
     ]
-    assert all(report.source is QuotaSource.STATIC for report in reports if report.provider != "google_drive")
+    assert all(report.source is QuotaSource.STATIC for report in reports if report.provider not in ("google_drive", "libreoffice"))
     assert reports[0].limit == 300
     assert reports[0].remaining is None
 
@@ -80,6 +82,19 @@ def test_query_quota_reports_google_drive_as_unavailable(monkeypatch: pytest.Mon
     google_drive = next(report for report in reports if report.provider == "google_drive")
     assert google_drive.source is QuotaSource.UNAVAILABLE
     assert google_drive.limit is None
+
+
+def test_query_quota_reports_libreoffice_as_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The self-hosted service has no provider-side allowance."""
+    monkeypatch.delenv("PDF_REMOTE_CONVERTER_LIBREOFFICE_URL", raising=False)
+
+    reports = query_quota(ProviderSettings())
+
+    libreoffice = next(report for report in reports if report.provider == "libreoffice")
+    assert libreoffice.source is QuotaSource.UNAVAILABLE
+    assert libreoffice.limit is None
+    assert libreoffice.unit == "conversions"
+    assert "Self-hosted service" in (libreoffice.detail or "")
 
 
 def test_query_quota_single_provider(monkeypatch: pytest.MonkeyPatch) -> None:

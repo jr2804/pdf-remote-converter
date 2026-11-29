@@ -59,6 +59,7 @@ class AbstractProvider:
     monthly_quota: int
     quota_remaining: int
     quota_detail: str = "Provider exposes no usage endpoint; the free-tier limit is reported."
+    quota_unit: str = "conversions"
 
     def __init__(
         self,
