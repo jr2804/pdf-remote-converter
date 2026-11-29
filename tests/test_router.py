@@ -22,7 +22,7 @@ from pdf_remote_converter.exceptions import (
 )
 from pdf_remote_converter.providers.base import ProviderBackend
 from pdf_remote_converter.providers.libreoffice import LibreOfficeProvider
-from pdf_remote_converter.providers.models import ConversionResult
+from pdf_remote_converter.providers.models import ConversionResult, QuotaInfo
 from pdf_remote_converter.router import (
     _compute_file_hash,
     _get_cache_key,
@@ -48,6 +48,10 @@ class DummyProvider:
     def max_file_size(self) -> int | None:
         """Return no file size limit."""
         return None
+
+    def get_quota(self) -> QuotaInfo:
+        """Return the quota the stub was given."""
+        return QuotaInfo(provider=self.name, limit=self.monthly_quota, remaining=self.quota_remaining)
 
     def is_healthy(self) -> bool:
         """Return True when quota remains."""
@@ -82,6 +86,10 @@ class RaisingProvider:
     def max_file_size(self) -> int | None:
         """Return no file size limit."""
         return None
+
+    def get_quota(self) -> QuotaInfo:
+        """Return the quota the stub was given."""
+        return QuotaInfo(provider=self.name, limit=self.monthly_quota, remaining=self.quota_remaining)
 
     def is_healthy(self) -> bool:
         """Return True when quota remains."""

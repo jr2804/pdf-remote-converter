@@ -5,7 +5,8 @@ project structure or tooling changes significantly.
 
 ## Project
 
-Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier. Full docs at `README.md` or `docs/`.
+Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access.
+Supported providers offer a generous free tier. Full docs at `README.md` or `docs/`.
 
 ## Quick start
 

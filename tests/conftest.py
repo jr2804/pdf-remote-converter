@@ -15,7 +15,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from pdf_remote_converter.cli.app import app
 from pdf_remote_converter.config import ProviderSettings
-from pdf_remote_converter.providers.models import ConversionResult
+from pdf_remote_converter.providers.models import ConversionResult, QuotaInfo
 
 _test_dir = Path(__file__).parent
 
@@ -58,6 +58,10 @@ class MockProvider:
     def max_file_size(self) -> int | None:
         """Return the maximum file size in bytes (no limit for the mock)."""
         return None
+
+    def get_quota(self) -> QuotaInfo:
+        """Return the quota the stub was given."""
+        return QuotaInfo(provider=self.name, limit=self.monthly_quota, remaining=self.quota_remaining)
 
     def is_healthy(self) -> bool:
         """Return True when quota remains."""
