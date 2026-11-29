@@ -11,8 +11,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
@@ -22,9 +20,6 @@ defaults:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
     - name: Checkout
       uses: actions/checkout@v5
@@ -48,11 +43,26 @@ jobs:
       run: mise dev
     - name: Build documentation site
       run: mise docs
-    - name: Setup Pages
-      uses: actions/configure-pages@v5
-    - name: Upload artifact
-      uses: actions/upload-pages-artifact@v3
-      with:
-        path: site/
-    - id: deployment
-      uses: actions/deploy-pages@v5
+    # The site is served from the user repository jr2804.github.io, so that it
+    # answers on https://jr2804.github.io/ and not on a subpath. The deploy key
+    # is a write key for that repository; it never grants access to this one.
+    - name: Publish the site
+      env:
+        SITE_DEPLOY_KEY: ${{ secrets.SITE_DEPLOY_KEY }}
+        SITE_REPOSITORY: jr2804/jr2804.github.io
+      run: |
+        install -d -m 700 ~/.ssh
+        printf '%s\n' "$SITE_DEPLOY_KEY" > ~/.ssh/id_ed25519
+        chmod 600 ~/.ssh/id_ed25519
+        ssh-keyscan github.com >> ~/.ssh/known_hosts 2>/dev/null
+        rm -rf site-publish
+        git clone --depth 1 --branch main "git@github.com:$SITE_REPOSITORY.git" site-publish
+        cd site-publish
+        find . -mindepth 1 -maxdepth 1 -not -name '.git' -exec rm -rf {} +
+        cp -r ../site/. .
+        touch .nojekyll
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add --all
+        git commit -m "Update the documentation site"
+        git push origin main

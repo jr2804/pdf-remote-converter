@@ -47,10 +47,25 @@ mise bump          # uv-bump, then uv sync -U --dev --all-extras --all-groups
 mise docs          # build the Zensical documentation
 ```
 
-### Pull Requests
+### Committing
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+The project works on `main`: there are no feature branches and no pull requests.
+
+1. Fork the repository and clone your fork.
+2. Make your change.
+3. Bump the version in `pyproject.toml` (`YYYY.MM.N`, where `N` counts the
+   releases within the month) — every push to `main` cuts a release, and an
+   unchanged version is skipped.
+4. Run the quality gates (`mise all`).
+5. Commit (`git commit -m 'Add amazing feature'`) and push to `main`
+   (`git push origin main`).
+
+The release workflow tags the version, publishes the package to PyPI and
+mirrors the branch to the 3GPP Forge. See [Releases](developer-guide/releases.md)
+for the details.
+
+### Code Style and Testing
+
+- [Code Style](developer-guide/code-style.md) - the conventions the code follows.
+- [Testing](developer-guide/testing.md) - how the suite is written; coverage is
+  enforced at 100%.

@@ -3,6 +3,7 @@
 [![PyPI](https://img.shields.io/pypi/v/pdf-remote-converter.svg)](https://pypi.org/project/pdf-remote-converter/)
 [![Python](https://img.shields.io/pypi/pyversions/pdf-remote-converter.svg)](https://pypi.org/project/pdf-remote-converter/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-jr2804.github.io-teal)](https://jr2804.github.io/)
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/jr2804/pdf-remote-converter/main/assets/banner.jpg" alt="PDF Remote Converter — one interface, many conversion providers: Word, Excel, PowerPoint and .doc files are converted to PDF by CloudConvert, Adobe PDF Services, ApyHub, Google Drive and Zamzar, each with a free quota" width="100%" />
@@ -105,17 +106,21 @@ works, even without the variable, and then the default endpoint
 
 ## Documentation
 
-For detailed documentation, see:
+The full documentation is published as a website: **[jr2804.github.io](https://jr2804.github.io/)**.
 
-- [Installation Guide](docs/user-guide/installation.md)
-- [Quickstart](docs/user-guide/quickstart.md)
-- [CLI Reference](docs/user-guide/cli.md)
-- [Configuration](docs/user-guide/configuration.md)
-- [Supported Providers](docs/user-guide/providers.md)
-- [Google Drive Setup](docs/user-guide/google-drive-setup.md)
-- [Troubleshooting](docs/user-guide/troubleshooting.md)
-- [Developer Guide](docs/developer-guide/architecture.md)
-- [API Reference](docs/reference/api.md)
+It is built from the `docs/` folder of this repository, so the pages and the
+code never drift apart. The most visited pages:
+
+- [Installation Guide](https://jr2804.github.io/user-guide/installation/)
+- [Quickstart](https://jr2804.github.io/user-guide/quickstart/)
+- [CLI Reference](https://jr2804.github.io/user-guide/cli/)
+- [Configuration](https://jr2804.github.io/user-guide/configuration/)
+- [Supported Providers](https://jr2804.github.io/user-guide/providers/)
+- [Quota and Usage](https://jr2804.github.io/user-guide/quota/)
+- [Google Drive Setup](https://jr2804.github.io/user-guide/google-drive-setup/)
+- [Troubleshooting](https://jr2804.github.io/user-guide/troubleshooting/)
+- [Developer Guide](https://jr2804.github.io/developer-guide/architecture/)
+- [API Reference](https://jr2804.github.io/reference/api/)
 
 ## Installation
 

@@ -2,7 +2,7 @@
 site_name = "PDF Remote Converter"
 site_description = "Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier."
 site_author = "Jan.Reimes"
-site_url = "https://github.com/jr2804/pdf-remote-converter"
+site_url = "https://jr2804.github.io/"
 repo_url = "https://github.com/jr2804/pdf-remote-converter"
 repo_name = "pdf-remote-converter"
 copyright = "Copyright &copy; 2026 Jan.Reimes"
@@ -28,6 +28,7 @@ nav = [
     { "Testing" = "developer-guide/testing.md" },
     { "Code style" = "developer-guide/code-style.md" },
     { "Releases" = "developer-guide/releases.md" },
+    { "Documentation site" = "developer-guide/documentation-site.md" },
   ] },
   { "API reference" = [
     { "High-level API" = "reference/api.md" },
@@ -45,6 +46,7 @@ nav = [
 # ----------------------------------------------------------------------------
 [project.theme]
 language = "en"
+favicon = "assets/favicon.svg"
 features = [
     "announce.dismiss",
     "content.action.edit",

@@ -84,4 +84,4 @@ def test_logging(caplog):
 ### Related
 
 - [Code Style](code-style.md) - Coding conventions and standards.
-- [Contributing](contributing.md) - How to submit your changes.
+- [Contributing](../contributing.md) - How to submit your changes.

@@ -14,6 +14,7 @@ within the month: releases are cut automatically from `main`, and the Git tag is
 
 #### Added
 
+- Documentation site published at [jr2804.github.io](https://jr2804.github.io/): the pages are built from `docs/` and pushed to the `jr2804/jr2804.github.io` repository by the `docs` workflow
 - Per-user configuration file `~/.config/pdf-remote-converter/config.toml`, holding the provider fallback chain, the non-secret settings and the pointer to the secret store
 - `pdf-remote-converter config get|set|list|path` commands for reading and writing the configuration
 - Credentials stored through [SecretSpec](https://secretspec.dev/), so they stay out of the configuration file and can come from any provider that backend supports

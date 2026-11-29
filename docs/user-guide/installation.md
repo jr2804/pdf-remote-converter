@@ -37,4 +37,5 @@ pdf-remote-converter --version
 ### Next Steps
 
 - [Quickstart](quickstart.md) - Learn how to convert your first document.
-- [Configuration](configuration.md) - Set up API keys and environment variables.
+- [Configuration](configuration.md) - Set up the providers, the configuration
+  file and the secret store.

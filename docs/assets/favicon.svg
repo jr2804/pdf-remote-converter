@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="PDF Remote Converter">
+  <rect width="32" height="32" rx="7" fill="#009486" />
+  <path d="M8 6h9l6 6v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" fill="#ffffff" opacity="0.92" />
+  <path d="M17 6v6h6" fill="none" stroke="#009486" stroke-width="1.6" stroke-linejoin="round" />
+  <text x="16" y="23" font-family="Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#009486" text-anchor="middle">PDF</text>
+</svg>

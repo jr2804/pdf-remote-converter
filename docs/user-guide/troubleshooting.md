@@ -14,7 +14,9 @@ title: Troubleshooting
 #### No Providers Available
 
 - **Error**: `NoProviderConfiguredError`
-- **Solution**: Set at least one API key or `PDF_REMOTE_CONVERTER_API_KEY`.
+- **Solution**: Set at least one API key or `PDF_REMOTE_CONVERTER_API_KEY`. A
+  provider that is not configured is skipped, so an empty chain means that no
+  provider of the chain has its credentials.
 
 #### All Providers Failed
 
@@ -24,7 +26,16 @@ title: Troubleshooting
 #### Provider Unavailable
 
 - **Error**: `ProviderUnavailableError`
-- **Solution**: Retry or use a different provider.
+- **Solution**: Retry or use a different provider. For the self-hosted backend
+  this means the Gotenberg service is not reachable at the configured endpoint.
+
+#### The Configuration File Is Refused
+
+- **Error**: `ConfigurationError`
+- **Solution**: The file must be valid TOML. `provider_preference` holds known
+  provider names, each of them at most once, and the `[settings]` table only
+  holds the names of the settings — a credential belongs in the secret store.
+  `pdf-remote-converter config path` prints where the file is expected.
 
 ### HTTP Caching
 
@@ -42,11 +53,11 @@ Responses are cached with [Hishel](https://hishel.com/) in RFC 9111 mode, using 
 Enable verbose logging to debug issues:
 
 ```bash
-uv run pdf-remote-converter convert input.docx output.pdf --verbose
+pdf-remote-converter convert input.docx output.pdf --verbose
 ```
 
 ### Related
 
-- [Configuration](configuration.md) - Verify environment variables.
+- [Configuration](configuration.md) - Verify the environment, the file and the secret store.
 - [Supported Providers](providers.md) - Provider-specific limitations.
 - [CLI Reference](cli.md) - Command-line options for debugging.
