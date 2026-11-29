@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from collections.abc import Callable
 from pathlib import Path
 
@@ -357,12 +358,21 @@ def test_spec_path_defaults_to_the_bundled_spec() -> None:
 
 
 def test_set_secret_writes_to_the_file_store(tmp_path: Path) -> None:
-    """A secret is written to the file store with tight permissions."""
+    """A secret is written to the file store."""
     config = UserConfig(path=tmp_path / "config.toml", secret_provider=f"file:{tmp_path / 'store'}")
 
     target = set_secret("CLOUDCONVERT_API_KEY", "the-key", config)
 
     assert target.read_text(encoding="utf-8") == "the-key"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no POSIX permission bits")
+def test_set_secret_is_readable_by_its_owner_only(tmp_path: Path) -> None:
+    """The stored secret is not readable by anyone else."""
+    config = UserConfig(path=tmp_path / "config.toml", secret_provider=f"file:{tmp_path / 'store'}")
+
+    target = set_secret("CLOUDCONVERT_API_KEY", "the-key", config)
+
     assert target.stat().st_mode & 0o777 == 0o600
 
 
