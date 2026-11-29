@@ -45,9 +45,9 @@ uv run pytest tests/ -v --cov=pdf_remote_converter --cov-report=term-missing
 
 The tests that talk to a real service are marked `integration`. They need the
 credentials of the provider they call, which are read from the environment.
-Put them in `mise.local.toml`, the local configuration file of the repository:
-it is gitignored, and mise exports its `[env]` variables into every task, so
-the tests see them.
+Put them in `mise.local.toml`, a local configuration file in the root of the
+repository: it is gitignored, so the credentials stay on the machine, and mise
+exports its `[env]` variables into every task, so the tests see them.
 
 ```toml
 # mise.local.toml
@@ -60,8 +60,9 @@ ZAMZAR_API_KEY = "your_api_key"
 mise exec -- uv run pytest -m integration -v
 ```
 
-The file ships with every variable of the project in it, empty; an empty key
-counts as "not configured", so the providers without credentials are skipped.
+Only the variables that are listed are exported, so keep the providers you do
+not use out of the file: an empty value counts as "set" and would shadow the
+configuration file.
 
 ### Writing Tests
 
