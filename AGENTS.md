@@ -111,11 +111,15 @@ _Always-injected_ — keep minimal. Everything else → `.agents/` files.
    written through to the origin and never served from cache.
 7. **GitHub is the primary remote** (`github.com/jr2804/pdf-remote-converter`). The 3GPP Forge
    (`forge.3gpp.org/rep/reimes/pdf-remote-converter`) is a **read-only mirror** synced by CI — never push to it by hand.
-8. **Quality gates run through mise**: `mise lint`, `mise spell`, `mise typecheck`, `mise test`, `mise all`.
+8. **Release notes are drafted with Cohere** (native v2 chat API, `POST {COHERE_API_BASE}/chat`).
+   `scripts/release_notes.py` reads `COHERE_API_KEY` (secret), `COHERE_API_BASE` and `COHERE_MODEL`
+   (repo variables). The step is `continue-on-error`: if it fails, the release falls back to
+   GitHub-generated notes, so a missing key never blocks a release.
+9. **Quality gates run through mise**: `mise lint`, `mise spell`, `mise typecheck`, `mise test`, `mise all`.
    `mise format` (ruff + pyreorder) and `mise format-md` (rumdl) rewrite files; run them before committing.
-9. **Environment variables are the only configuration surface.** Changing a variable name is a breaking change —
-   see `docs/user-guide/configuration.md` and the table in `README.md`.
-10. **This project is generated from the `copier-uv-plus` template.** `.copier-answers.yml` is copier-owned:
+10. **Environment variables are the only configuration surface.** Changing a variable name is a breaking change —
+    see `docs/user-guide/configuration.md` and the table in `README.md`.
+11. **This project is generated from the `copier-uv-plus` template.** `.copier-answers.yml` is copier-owned:
     never edit it by hand, and never hand-write template files — change the template and run `copier update`.
 
 ## Child DOX Index

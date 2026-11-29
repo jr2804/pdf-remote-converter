@@ -46,13 +46,13 @@ jobs:
           fetch-depth: 0
       - uses: astral-sh/setup-uv@v10.3.3
       - run: uv build
-      - name: Draft release notes with LLM
+      - name: Draft release notes with Cohere
         id: notes
         continue-on-error: true
         env:
-          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
-          LLM_API_BASE: ${{ vars.LLM_API_BASE }}
-          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+          COHERE_API_BASE: ${{ vars.COHERE_API_BASE }}
+          COHERE_MODEL: ${{ vars.COHERE_MODEL }}
           TAG: ${{ needs.version.outputs.tag }}
         run: python3 scripts/release_notes.py --tag "$TAG" --output release-notes.md
       - name: Create GitHub release
@@ -63,7 +63,7 @@ jobs:
           if [ -s release-notes.md ]; then
             gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "$TAG" --notes-file release-notes.md
           else
-            echo "LLM release notes unavailable, falling back to GitHub-generated notes"
+            echo "Cohere release notes unavailable, falling back to GitHub-generated notes"
             gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "$TAG" --generate-notes
           fi
       - uses: actions/upload-artifact@v7
