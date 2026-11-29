@@ -4,6 +4,35 @@
 [![Python](https://img.shields.io/pypi/pyversions/pdf-remote-converter.svg)](https://pypi.org/project/pdf-remote-converter/)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+## Which problem does this tool solve?
+
+PDF Remote Converter turns documents you already have — mainly MS Office files (Word, Excel,
+PowerPoint), in both legacy (`.doc`, `.xls`, `.ppt`) and modern (`.docx`, `.xlsx`, `.pptx`) form —
+into PDF. PDF is the primary target format, and the reason for the project's name.
+
+The tool is a thin, consistent front end for other people's conversion services. It does not
+install a local Office stack, does not do heavy OCR, and does not run an LLM over your documents:
+it uploads the file to a provider that does the work and hands the result back. Installation
+stays a single Python package, and the cost moves to the provider's own quota.
+
+Because the output format is decided by the service behind the proxy, other conversions — legacy
+`.doc` → `.docx`, or a document to Markdown — become available as soon as a provider exposes them.
+PDF stays the format the shipped providers target.
+
+In practice, that means:
+
+- **One interface over several providers** — a single CLI and Python API instead of one
+  integration per service.
+- **Free tiers that add up** — the bundled providers each ship a generous no-cost quota, and
+  failover spends them automatically.
+- **Automatic failover** — a rate-limited, quota-exhausted, or unavailable provider does not end
+  your run.
+- **HTTP caching** — repeated conversions reuse provider responses instead of paying again.
+- **No heavyweight local stack** — nothing to install, patch, or keep alive beyond this package.
+- **Easy extensibility** — new services can be added at any time, and providers that offer some
+  free quota are the preferred candidates. The provider interface is small enough that a locally
+  hosted converter can be added the same way.
+
 Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier.
 
 ## Supported Providers
