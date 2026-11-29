@@ -21,7 +21,7 @@ Provider = Annotated[
     Parameter(
         name="--provider",
         alias="-p",
-        help="Provider: cloudconvert, adobe, zamzar",
+        help="Provider: cloudconvert, adobe, apyhub, google_drive, zamzar",
     ),
 ]
 ApiKey = Annotated[
@@ -31,6 +31,10 @@ ApiKey = Annotated[
 Force = Annotated[
     bool,
     Parameter(help="Force fresh conversion (skip cache)"),
+]
+JsonOutput = Annotated[
+    bool,
+    Parameter(name="--json", help="Emit the report as JSON"),
 ]
 Verbose = Annotated[
     bool,

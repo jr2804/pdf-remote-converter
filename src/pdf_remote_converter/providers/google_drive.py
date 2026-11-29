@@ -20,9 +20,9 @@ from pdf_remote_converter.exceptions import (
     ConversionError,
     ProviderUnavailableError,
 )
-from pdf_remote_converter.http import create_cached_client
+from pdf_remote_converter.http import cache_bypass, create_cached_client
 from pdf_remote_converter.providers.base import AbstractProvider
-from pdf_remote_converter.providers.models import ConversionResult
+from pdf_remote_converter.providers.models import ConversionResult, QuotaInfo, QuotaSource
 
 # Maps file extension → Google Drive import MIME type
 IMPORT_MIME_TYPES: dict[str, str] = {
@@ -52,6 +52,7 @@ class GoogleDriveProvider(AbstractProvider):
 
     BASE_URL = "https://www.googleapis.com/drive/v3"
     UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3"
+    monthly_quota = 0  # effectively unlimited for individual use
 
     def __init__(
         self,
@@ -70,7 +71,6 @@ class GoogleDriveProvider(AbstractProvider):
         self.credentials_path = credentials_path
         self.http_client = http_client or create_cached_client()
         self.supported_formats = set(IMPORT_MIME_TYPES.keys())
-        self.monthly_quota = 0  # effectively unlimited for individual use
         self.quota_remaining = 0
         self.name = "google_drive"
         self.poll_timeout = poll_timeout
@@ -79,6 +79,46 @@ class GoogleDriveProvider(AbstractProvider):
     def is_healthy(self) -> bool:
         """Return True when credentials are loaded and valid."""
         return self._credentials is not None
+
+    def get_quota(self) -> QuotaInfo:
+        """Return the storage quota of the Google Drive account.
+
+        Drive has no conversion quota; the binding limits are the account
+        storage quota and the API rate limits. The storage quota is reported by
+        the ``about`` resource, which returns byte counts as strings.
+        """
+        response = self._request_raw(
+            "GET",
+            f"{self.BASE_URL}/about",
+            params={"fields": "storageQuota"},
+            extensions=cache_bypass(),
+        )
+        payload = response.json()
+        quota = payload.get("storageQuota") or {}
+
+        limit = self._parse_bytes(quota.get("limit"))
+        usage = self._parse_bytes(quota.get("usage"))
+        remaining = limit - usage if limit is not None and usage is not None else None
+
+        extras: list[tuple[str, str]] = []
+        for field, label in (
+            ("usage", "used"),
+            ("usageInDrive", "used in Drive"),
+            ("usageInDriveTrash", "used in trash"),
+        ):
+            value = self._parse_bytes(quota.get(field))
+            if value is not None:
+                extras.append((label, f"{value} bytes"))
+
+        return QuotaInfo(
+            provider=self.name,
+            limit=limit,
+            remaining=remaining,
+            unit="bytes",
+            source=QuotaSource.REMOTE,
+            detail="Drive storage quota; usage can lag until the next Drive change.",
+            extras=tuple(extras),
+        )
 
     def _get_auth_headers(self) -> dict[str, str]:
         """Return Authorization headers with a fresh access token."""
@@ -191,6 +231,16 @@ class GoogleDriveProvider(AbstractProvider):
 
         message = self._error_message(response)
         raise ConversionError(message)
+
+    @staticmethod
+    def _parse_bytes(value: object) -> int | None:
+        """Return a byte count from an API value, or None when it is absent."""
+        if value is None:
+            return None
+        try:
+            return int(str(value))
+        except ValueError:
+            return None
 
     @staticmethod
     def _load_credentials(credentials_path: Path) -> service_account.Credentials:

@@ -8,7 +8,7 @@ from typing import Protocol
 import httpx
 
 from pdf_remote_converter.exceptions import FileTooLargeError, InvalidFormatError
-from pdf_remote_converter.providers.models import ConversionResult
+from pdf_remote_converter.providers.models import ConversionResult, QuotaInfo, QuotaSource
 
 
 class ProviderBackend(Protocol):
@@ -43,6 +43,9 @@ class ProviderBackend(Protocol):
     def is_healthy(self) -> bool:
         """Return whether the provider is available and configured."""
 
+    def get_quota(self) -> QuotaInfo:
+        """Return the provider's quota and usage information."""
+
     # Mutable state the router sets before a conversion run.
     http_client: httpx.Client
     poll_timeout: int
@@ -55,6 +58,7 @@ class AbstractProvider:
     supported_formats: set[str]
     monthly_quota: int
     quota_remaining: int
+    quota_detail: str = "Provider exposes no usage endpoint; the free-tier limit is reported."
 
     def __init__(
         self,
@@ -79,6 +83,20 @@ class AbstractProvider:
     def is_healthy(self) -> bool:
         """Return True when the provider is available for use."""
         return self.quota_remaining > 0
+
+    def get_quota(self) -> QuotaInfo:
+        """Return the provider's quota and usage information.
+
+        The base implementation reports the configured free-tier limit. Providers
+        that expose a usage endpoint override this with live figures.
+        """
+        return QuotaInfo(
+            provider=self.name,
+            limit=self.monthly_quota or None,
+            unit="conversions/month",
+            source=QuotaSource.STATIC,
+            detail=self.quota_detail,
+        )
 
     def convert(self, input_path: Path, output_path: Path) -> ConversionResult:
         """Convert the input file to PDF.

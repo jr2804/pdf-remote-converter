@@ -14,6 +14,7 @@ from pdf_remote_converter.exceptions import (
     QuotaExceededError,
 )
 from pdf_remote_converter.providers.cloudconvert import CloudConvertProvider
+from pdf_remote_converter.providers.models import QuotaSource
 
 
 class DummyClient(httpx.Client):
@@ -381,3 +382,28 @@ def test_cloudconvert_normalize_tasks_from_unsupported_type() -> None:
     """Ensure tasks of an unsupported type are normalized into an empty list."""
     assert CloudConvertProvider._normalize_tasks("not-tasks") == []
     assert CloudConvertProvider._normalize_tasks(None) == []
+
+
+def test_cloudconvert_quota_reports_remaining_credits() -> None:
+    """Ensure the remaining conversion credits are read from the user endpoint."""
+    user_response = httpx.Response(200, json={"data": {"id": 1, "email": "me@example.com", "credits": 42}})
+    client = DummyClient([user_response])
+    provider = CloudConvertProvider(api_key="token", http_client=client)
+
+    info = provider.get_quota()
+
+    assert info.provider == "cloudconvert"
+    assert info.remaining == 42
+    assert info.limit is None
+    assert info.unit == "credits"
+    assert info.source is QuotaSource.REMOTE
+    assert provider.quota_remaining == 42
+
+
+def test_cloudconvert_quota_requires_credits_field() -> None:
+    """Ensure a user response without credits is an error."""
+    client = DummyClient([httpx.Response(200, json={"data": {"id": 1}})])
+    provider = CloudConvertProvider(api_key="token", http_client=client)
+
+    with pytest.raises(ConversionError, match="credits count"):
+        provider.get_quota()

@@ -34,6 +34,9 @@ class ProviderBackend(Protocol):
     
     def is_healthy(self) -> bool:
         ...
+    
+    def get_quota(self) -> QuotaInfo:
+        ...
 ```
 
 ### Failover Logic

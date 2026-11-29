@@ -122,9 +122,13 @@ _Always-injected_ — keep minimal. Everything else → `.agents/` files.
    setup is documented in [Releases](docs/developer-guide/releases.md).
 10. **Quality gates run through mise**: `mise lint`, `mise spell`, `mise typecheck`, `mise test`, `mise all`.
     `mise format` (ruff + pyreorder) and `mise format-md` (rumdl) rewrite files; run them before committing.
-11. **Environment variables are the only configuration surface.** Changing a variable name is a breaking change —
+11. **Quota queries must bypass the HTTP cache.** A cached balance is a stale balance: every provider
+    `get_quota()` sends its request with `extensions=cache_bypass()`. The `quota` CLI command and
+    `query_quota()` in `src/pdf_remote_converter/quota.py` are the only supported way to ask a provider for
+    its allowance — the full provider matrix is in `docs/user-guide/quota.md`.
+12. **Environment variables are the only configuration surface.** Changing a variable name is a breaking change —
     see `docs/user-guide/configuration.md` and the table in `README.md`.
-12. **This project is generated from the `copier-uv-plus` template.** `.copier-answers.yml` is copier-owned:
+13. **This project is generated from the `copier-uv-plus` template.** `.copier-answers.yml` is copier-owned:
     never edit it by hand, and never hand-write template files — change the template and run `copier update`.
 
 ## Child DOX Index

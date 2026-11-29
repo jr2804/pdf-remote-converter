@@ -7,6 +7,8 @@ Acts as simple long-term memory for the project.
 
 | Date       | Decision   | Rationale   | Git ref          |
 | ---------- | ---------- | ----------- | ---------------- |
+| 2026-11-29 | Quota queries bypass the HTTP cache via the hishel per-request `caching` extension (`ttl=0`, `tti=0`) | A cached balance is a stale balance. The extension keeps the provider's own client — so the injected test client still works — instead of swapping in a second client. | this PR |
+| 2026-11-29 | Adobe and ApyHub report a static free-tier limit; CloudConvert, Zamzar and Google Drive report live figures | Adobe and ApyHub document no usage endpoint at all; CloudConvert returns the credit balance in `GET /v2/users/me`, Zamzar sends it as a response header, and Google Drive exposes the storage quota in `about`. | this PR |
 | 2026-11-29 | CalVer counter is `YYYY.MM.N`, where `N` counts releases within the month | `v2026.11.1` was cut on Nov 29, so `N` is not the day of month. README and `docs/changelog.md` still said `YYYY.MM.DD`; corrected. | 68f75b8, this PR |
 | 2026-11-29 | README banner is referenced by an absolute `raw.githubusercontent.com` URL, not a relative path | PyPI proxies long-description images through Camo, which 404s relative paths but resolves absolute `raw.githubusercontent.com` URLs. The asset still lives at `assets/banner.jpg` in the repo. | this PR |
 | 2026-11-29 | Banner artwork names exactly the five wired providers | The first artwork showed Aspose and AnyConv, which are not implemented; the corrected artwork shows CloudConvert, Adobe PDF Services, ApyHub, Google Drive and Zamzar. | this PR |

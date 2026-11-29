@@ -30,8 +30,16 @@ No failover occurs on:
 - Invalid file format.
 - File too large.
 
+### Quota and Usage
+
+`pdf-remote-converter quota` reports what each provider knows about your
+remaining allowance. CloudConvert, Zamzar and Google Drive report live figures;
+Adobe and ApyHub expose no usage endpoint, so their free-tier limit is shown
+instead. See [Quota and Usage](quota.md) for the details.
+
 ### Related
 
 - [Configuration](configuration.md) - Setting up provider API keys.
+- [Quota and Usage](quota.md) - Checking the remaining allowance.
 - [Troubleshooting](troubleshooting.md) - Common provider issues.
 - [Adding a New Provider](../developer-guide/providers.md) - Extend with custom providers.

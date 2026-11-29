@@ -35,6 +35,8 @@ class AdobeProvider(AbstractProvider):
     """Adobe PDF Services API implementation."""
 
     BASE_URL = "https://pdf-services.adobe.io"
+    monthly_quota = 500
+    quota_detail = "Free tier: 500 document transactions per month. Adobe exposes no usage endpoint."
 
     def __init__(
         self,
@@ -49,7 +51,6 @@ class AdobeProvider(AbstractProvider):
         self.client_secret = client_secret
         self.http_client = http_client or create_cached_client()
         self.supported_formats = {"doc", "docx", "xls", "xlsx", "ppt", "pptx"}
-        self.monthly_quota = 500
         self.quota_remaining = self.monthly_quota
         self.name = "adobe"
         self.poll_timeout = poll_timeout

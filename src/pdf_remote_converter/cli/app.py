@@ -31,6 +31,7 @@ app = App(
 # circular import (commands.py <-> app.py) and keeps pyreorder from
 # re-sorting this file into a broken state.
 app.command(commands.convert)
+app.command(commands.quota)
 
 
 # Enable `pdf-remote-converter --install-completion`.

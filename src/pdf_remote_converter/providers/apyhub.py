@@ -25,6 +25,8 @@ class ApyHubProvider(AbstractProvider):
     """
 
     BASE_URL = "https://api.apyhub.com"
+    monthly_quota = 150
+    quota_detail = "Free tier: 150 conversions per month. ApyHub exposes no usage endpoint."
     WORD_ENDPOINT = "/convert/word-file/pdf-file"
     SPREADSHEET_ENDPOINT = "/convert/spreadsheet-file/pdf-file"
     PRESENTATION_ENDPOINT = "/convert/presentation-file/pdf-file"
@@ -43,7 +45,6 @@ class ApyHubProvider(AbstractProvider):
         self.api_key = api_key
         self.http_client = http_client or create_cached_client()
         self.supported_formats = {"doc", "docx", "xls", "xlsx", "ppt", "pptx"}
-        self.monthly_quota = 150
         self.quota_remaining = self.monthly_quota
         self.name = "apyhub"
         self.poll_timeout = poll_timeout
