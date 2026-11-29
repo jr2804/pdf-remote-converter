@@ -14,7 +14,7 @@ within the month: releases are cut automatically from `main`, and the Git tag is
 
 #### Added
 
-- Banner artwork (`assets/banner.jpg`) at the top of the README
+- Banner artwork (`assets/banner.jpg`) at the top of the README, showing the five supported providers
 - ApyHub provider: synchronous Word/Spreadsheet/Presentation to PDF conversion via three dedicated endpoints
 - Adaptive timeout estimation based on document complexity (paragraphs, tables, images) for .docx files
 - `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN` and `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX` environment variables for configurable timeout range

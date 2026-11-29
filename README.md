@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 <p align="center">
-  <img src="assets/banner.jpg" alt="PDF Remote Converter — one interface, many conversion providers: Word, Excel, PowerPoint and .doc files are converted to PDF by remote cloud conversion services, with a free quota" width="100%" />
+  <img src="https://raw.githubusercontent.com/jr2804/pdf-remote-converter/main/assets/banner.jpg" alt="PDF Remote Converter — one interface, many conversion providers: Word, Excel, PowerPoint and .doc files are converted to PDF by CloudConvert, Adobe PDF Services, ApyHub, Google Drive and Zamzar, each with a free quota" width="100%" />
 </p>
 
 ## Which problem does this tool solve?
