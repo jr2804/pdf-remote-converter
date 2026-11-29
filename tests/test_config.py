@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -78,6 +80,23 @@ def test_config_default_provider() -> None:
     """Test default provider is cloudconvert."""
     settings = ProviderSettings()
     assert settings.default_provider == "cloudconvert"
+
+
+def test_config_accepts_field_names_as_keyword_arguments(tmp_path: Path) -> None:
+    """Test aliased fields keep their value when passed by field name."""
+    settings = ProviderSettings(
+        api_key="generic-key",  # noqa: S106
+        cache_dir=tmp_path,
+        default_provider="adobe",
+        poll_timeout_min=30,
+        poll_timeout_max=120,
+    )
+
+    assert settings.api_key == "generic-key"
+    assert settings.cache_dir == tmp_path
+    assert settings.default_provider == "adobe"
+    assert settings.poll_timeout_min == 30
+    assert settings.poll_timeout_max == 120
 
 
 def test_config_poll_timeout_defaults() -> None:

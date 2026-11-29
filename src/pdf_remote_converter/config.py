@@ -11,7 +11,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class ProviderSettings(BaseSettings):
     """API credentials and application settings loaded from environment variables."""
 
-    model_config = SettingsConfigDict(env_prefix="", case_sensitive=False, extra="ignore")
+    # `populate_by_name` keeps the environment-variable aliases working while
+    # still accepting the field names, so `ProviderSettings(api_key=...)` does
+    # not silently drop the value.
+    model_config = SettingsConfigDict(env_prefix="", case_sensitive=False, extra="ignore", populate_by_name=True)
 
     cloudconvert_api_key: str | None = None
     adobe_client_id: str | None = None
