@@ -1,6 +1,6 @@
 [project]
 name = "pdf-remote-converter"
-version = "2026.11.4"
+version = "2026.11.5"
 description = "Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier."
 readme = "README.md"
 license = { text = "MIT" }
@@ -54,6 +54,12 @@ packages = ["src/pdf_remote_converter"]
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.uv]
+# lxml arrives through python-docx. Version 6.2.1 ships no usable wheels for
+# Windows on Python 3.14 or for CPython 3.15, so uv falls back to a source
+# build that needs libxml2 headers the CI runners do not have.
+constraint-dependencies = ["lxml<6.2.1"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

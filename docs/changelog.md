@@ -36,6 +36,10 @@ within the month: releases are cut automatically from `main`, and the Git tag is
 - Releases are published to PyPI via trusted publishing and mirrored to the 3GPP Forge
 - Versioning switched from Git-tag-derived to static CalVer (`YYYY.MM.N`)
 
+#### Fixed
+
+- CI installs no longer fall back to a source build of `lxml`: the version is constrained to `<6.2.1`, because 6.2.1 ships no wheels for CPython 3.15 and no usable wheel for Windows on CPython 3.14
+
 #### Removed
 
 - Legacy `PDF_REMOTE_CONVERTER_POLL_TIMEOUT` environment variable (replaced by `POLL_TIMEOUT_MIN`/`POLL_TIMEOUT_MAX`)
