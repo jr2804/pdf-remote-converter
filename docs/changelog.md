@@ -14,6 +14,8 @@ within the month: releases are cut automatically from `main`, and the Git tag is
 
 #### Added
 
+- Self-hosted LibreOffice backend (Gotenberg): Word, Excel, PowerPoint and OpenDocument files converted to PDF by a local service, free and without an API key
+- `PDF_REMOTE_CONVERTER_LIBREOFFICE_URL` environment variable pointing the LibreOffice backend at a Gotenberg instance
 - `pdf-remote-converter quota` command reporting the remaining allowance of every provider, with `--provider` and `--json` options
 - `query_quota()` API returning a `QuotaInfo` per provider, with live figures from CloudConvert, Zamzar and Google Drive
 - Banner artwork (`assets/banner.jpg`) at the top of the README, showing the five supported providers
@@ -25,7 +27,8 @@ within the month: releases are cut automatically from `main`, and the Git tag is
 
 #### Changed
 
-- Provider preference order is now: CloudConvert → Adobe → ApyHub → Zamzar
+- Provider preference order is now: CloudConvert → Adobe → ApyHub → Google Drive → Zamzar → LibreOffice (self-hosted, opt-in)
+- An explicitly requested provider is now selected even when no other provider is configured, so the self-hosted backend can be used on its own
 - Generic fallback API key (`PDF_REMOTE_CONVERTER_API_KEY`) now applies to CloudConvert, ApyHub, and Zamzar
 - The CLI framework was migrated from Typer to [Cyclopts](https://cyclopts.readthedocs.io/); the observable command-line contract is unchanged
 - The project was adopted onto the `copier-uv-plus` template (mise tasks, Ruff, ty, Zensical, rumdl, pyreorder, Copier)

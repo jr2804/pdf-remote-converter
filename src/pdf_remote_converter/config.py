@@ -26,6 +26,11 @@ class ProviderSettings(BaseSettings):
         validation_alias="GOOGLE_DRIVE_CREDENTIALS",
         description="Path to Google Drive service account JSON key file",
     )
+    libreoffice_url: str | None = Field(
+        default=None,
+        validation_alias="PDF_REMOTE_CONVERTER_LIBREOFFICE_URL",
+        description="Base URL of a self-hosted Gotenberg service (default: http://localhost:3000)",
+    )
     api_key: str | None = Field(default=None, validation_alias="PDF_REMOTE_CONVERTER_API_KEY")
     cache_dir: Path = Field(
         default=Path("~/.cache/pdf-remote-converter").expanduser(),
@@ -49,7 +54,7 @@ class ProviderSettings(BaseSettings):
     def get_api_key(self, provider: str) -> str | None:
         """Return the provider-specific API key or the generic fallback."""
         normalized = provider.lower()
-        if normalized in ("adobe", "google_drive"):
+        if normalized in ("adobe", "google_drive", "libreoffice"):
             return None
         key = getattr(self, f"{normalized}_api_key", None)
         return key or self.api_key

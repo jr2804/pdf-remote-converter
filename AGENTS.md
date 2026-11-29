@@ -95,8 +95,10 @@ _Always-injected_ — keep minimal. Everything else → `.agents/` files.
 1. **CLI framework is Cyclopts, not Typer.** `src/pdf_remote_converter/cli/commands.py` holds plain
    command functions (no `@app.command` decorators, no import of `app`); `cli/app.py` registers them.
    Options are keyword-only parameters (`*`); positionals are positional-only (`/`). `typer` is gone — do not re-add it.
-2. **Provider preference order is fixed**: CloudConvert → Adobe → ApyHub → Google Drive → Zamzar
-   (`PROVIDER_PREFERENCE` in `src/pdf_remote_converter/router.py`).
+2. **Provider preference order is fixed**: CloudConvert → Adobe → ApyHub → Google Drive → Zamzar, then the
+   self-hosted LibreOffice backend (`PROVIDER_PREFERENCE` in `src/pdf_remote_converter/router.py`). The
+   LibreOffice backend needs no API key and joins the automatic chain only once
+   `PDF_REMOTE_CONVERTER_LIBREOFFICE_URL` is set; an explicitly requested provider is always built.
 3. **Failover only on** `QuotaExceededError`, `RateLimitError`, `ProviderUnavailableError`.
    Authentication errors, invalid formats, and oversized files must **not** fail over — they raise immediately.
 4. **Coverage is 100% and is genuinely enforced** via `[tool.coverage.report] fail_under = 100` in

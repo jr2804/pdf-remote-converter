@@ -21,7 +21,7 @@ Provider = Annotated[
     Parameter(
         name="--provider",
         alias="-p",
-        help="Provider: cloudconvert, adobe, apyhub, google_drive, zamzar",
+        help="Provider: cloudconvert, adobe, apyhub, google_drive, zamzar, libreoffice",
     ),
 ]
 ApiKey = Annotated[

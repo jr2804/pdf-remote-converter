@@ -16,6 +16,7 @@ PDF Remote Converter uses environment variables for configuration. Set these in 
 | `APYHUB_API_KEY` | ApyHub API token. | |
 | `GOOGLE_DRIVE_CREDENTIALS` | Path to Google Drive service account JSON. | |
 | `ZAMZAR_API_KEY` | Zamzar API key. | |
+| `PDF_REMOTE_CONVERTER_LIBREOFFICE_URL` | Base URL of a self-hosted Gotenberg (LibreOffice) service. | `http://localhost:3000` |
 | `PDF_REMOTE_CONVERTER_API_KEY` | Fallback API key for providers. | |
 | `PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER` | Default provider (e.g., `cloudconvert`). | `cloudconvert` |
 | `PDF_REMOTE_CONVERTER_CACHE_DIR` | Cache directory. | `~/.cache/pdf-remote-converter` |
@@ -31,6 +32,7 @@ ADOBE_CLIENT_SECRET=your_adobe_client_secret
 APYHUB_API_KEY=your_apyhub_api_key
 GOOGLE_DRIVE_CREDENTIALS=path/to/google_drive_credentials.json
 ZAMZAR_API_KEY=your_zamzar_api_key
+PDF_REMOTE_CONVERTER_LIBREOFFICE_URL=http://localhost:3000
 PDF_REMOTE_CONVERTER_API_KEY=fallback_api_key
 ```
 

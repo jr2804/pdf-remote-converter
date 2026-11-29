@@ -53,6 +53,8 @@ class GoogleDriveProvider(AbstractProvider):
     BASE_URL = "https://www.googleapis.com/drive/v3"
     UPLOAD_URL = "https://www.googleapis.com/upload/drive/v3"
     monthly_quota = 0  # effectively unlimited for individual use
+    quota_detail = "No monthly conversion quota; the storage quota is reported instead."
+    quota_unit = "bytes"
 
     def __init__(
         self,

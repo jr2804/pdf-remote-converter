@@ -1,6 +1,6 @@
 [project]
 name = "pdf-remote-converter"
-version = "2026.11.3"
+version = "2026.11.4"
 description = "Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier."
 readme = "README.md"
 license = { text = "MIT" }

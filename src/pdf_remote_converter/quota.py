@@ -71,14 +71,14 @@ def _unconfigured_quota(name: str) -> QuotaInfo:
     """Return the documented free-tier limit of a provider without credentials."""
     backend_class = get_provider(name)
     limit = getattr(backend_class, "monthly_quota", None)
+    detail = getattr(backend_class, "quota_detail", "Provider exposes no usage endpoint.")
     if not limit:
         return QuotaInfo(
             provider=name,
-            unit="bytes",
+            unit=getattr(backend_class, "quota_unit", "conversions"),
             source=QuotaSource.UNAVAILABLE,
-            detail="No monthly conversion quota; the storage quota is reported instead.",
+            detail=detail,
         )
-    detail = getattr(backend_class, "quota_detail", "Provider exposes no usage endpoint.")
     return QuotaInfo(
         provider=name,
         limit=limit,

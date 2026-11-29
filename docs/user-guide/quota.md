@@ -23,6 +23,8 @@ google_drive  unknown  unknown    unknown  bytes              unavailable
   No monthly conversion quota; the storage quota is reported instead.
 zamzar        100      unknown    unknown  conversions/month  static
   No credentials configured. Free tier: 100 conversion credits per month. Zamzar reports the live balance.
+libreoffice   unknown  unknown    unknown  conversions         unavailable
+  Self-hosted service; the limit is the capacity of the host you run.
 ```
 
 Options:
@@ -45,6 +47,7 @@ came from.
 | Google Drive | live | Storage quota in bytes, from `GET /drive/v3/about`. |
 | Adobe PDF Services | static | The free-tier limit; Adobe documents no usage endpoint. |
 | ApyHub | static | The free-tier limit; ApyHub documents no usage endpoint. |
+| LibreOffice (Gotenberg) | unavailable | The self-hosted service has no provider-side allowance; the limit is the capacity of the host. |
 
 The `SOURCE` column tells you which of these produced the row:
 
@@ -66,6 +69,9 @@ The `SOURCE` column tells you which of these produced the row:
 - **The units differ per provider.** CloudConvert and Zamzar count *credits*,
   Google Drive counts *bytes*, and the static rows count *conversions per
   month*.
+- **A self-hosted service has no allowance.** The LibreOffice row reports no
+  figures, because a Gotenberg service you run yourself is limited by your own
+  hardware, not by a provider quota.
 
 ### Programmatic use
 

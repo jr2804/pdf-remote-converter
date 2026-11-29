@@ -21,7 +21,13 @@ from pdf_remote_converter.providers import get_provider
 from pdf_remote_converter.providers.base import ProviderBackend
 from pdf_remote_converter.providers.models import ConversionResult
 
-PROVIDER_PREFERENCE = ["cloudconvert", "adobe", "apyhub", "google_drive", "zamzar"]
+PROVIDER_PREFERENCE = ["cloudconvert", "adobe", "apyhub", "google_drive", "zamzar", "libreoffice"]
+
+# How to configure a provider that is not credential-based.
+_CONFIG_HINTS = {
+    "adobe": "Set ADOBE_CLIENT_ID and ADOBE_CLIENT_SECRET.",
+    "google_drive": "Set GOOGLE_DRIVE_CREDENTIALS.",
+}
 
 logger = logging.getLogger(__name__)
 
@@ -40,42 +46,64 @@ def _compute_file_hash(file_path: Path) -> str:
 
 
 def select_provider(preferred: str | None, settings: ProviderSettings) -> ProviderBackend:
-    """Select the best available provider with automatic fallback preference."""
-    configured = get_configured_providers(settings)
+    """Select the best available provider with automatic fallback preference.
 
+    An explicitly preferred provider is built even when no other provider is
+    configured, so a self-hosted backend can be used on its own.
+    """
+    if preferred:
+        if preferred not in PROVIDER_PREFERENCE:
+            msg = f"Provider '{preferred}' is not registered."
+            raise ProviderNotConfiguredError(msg)
+        provider = _build_provider(preferred, settings)
+        if provider is None:
+            hint = _CONFIG_HINTS.get(preferred, f"Set {preferred.upper()}_API_KEY.")
+            msg = f"Provider '{preferred}' not configured. {hint}"
+            raise ProviderNotConfiguredError(msg)
+        return provider
+
+    configured = get_configured_providers(settings)
     if not configured:
         raise NoProviderConfiguredError(
             "No API keys configured. Set at least one provider API key.",
         )
-
-    if preferred:
-        provider = next((item for item in configured if item.name == preferred), None)
-        if not provider:
-            raise ProviderNotConfiguredError(
-                f"Provider '{preferred}' not configured. Set {preferred.upper()}_API_KEY.",
-            )
-        return provider
-
     return configured[0]
 
 
 def get_configured_providers(settings: ProviderSettings) -> list[ProviderBackend]:
-    """Return providers that have API keys configured."""
+    """Return the providers that are ready to use, in preference order.
+
+    Every cloud provider needs credentials. The self-hosted LibreOffice
+    backend needs no credentials, but it only joins the chain when its
+    endpoint is configured.
+    """
     configured: list[ProviderBackend] = []
     for name in PROVIDER_PREFERENCE:
-        if name == "adobe":
-            credentials = settings.get_adobe_credentials()
-            if credentials:
-                configured.append(get_provider(name)(*credentials))
+        if name == "libreoffice":
+            # Self-hosted: no credentials are needed, but the endpoint must be
+            # configured before the backend joins the automatic chain.
+            if settings.libreoffice_url:
+                configured.append(get_provider(name)(settings.libreoffice_url))
             continue
-        if name == "google_drive":
-            if settings.google_drive_credentials:
-                configured.append(get_provider(name)(settings.google_drive_credentials))
-            continue
-        api_key = settings.get_api_key(name)
-        if api_key:
-            configured.append(get_provider(name)(api_key))
+        provider = _build_provider(name, settings)
+        if provider is not None:
+            configured.append(provider)
     return configured
+
+
+def _build_provider(name: str, settings: ProviderSettings) -> ProviderBackend | None:
+    """Build a provider backend from the settings, or None when it is not configured."""
+    if name == "adobe":
+        credentials = settings.get_adobe_credentials()
+        return get_provider(name)(*credentials) if credentials else None
+    if name == "google_drive":
+        if settings.google_drive_credentials:
+            return get_provider(name)(settings.google_drive_credentials)
+        return None
+    if name == "libreoffice":
+        return get_provider(name)(settings.libreoffice_url)
+    api_key = settings.get_api_key(name)
+    return get_provider(name)(api_key) if api_key else None
 
 
 def convert_with_failover(

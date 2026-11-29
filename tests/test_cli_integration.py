@@ -387,3 +387,25 @@ def test_cli_provider_selection_failure(tmp_path: Path, monkeypatch: pytest.Monk
 
     assert result.exit_code == 1
     assert "Error" in result.stderr
+
+
+def test_cli_convert_with_self_hosted_provider(cli: Callable[..., CliResult], tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Test the self-hosted provider is used without any other credentials."""
+    input_file = tmp_path / "sample.docx"
+    input_file.write_text("test", encoding="utf-8")
+    output_file = tmp_path / "output.pdf"
+
+    monkeypatch.delenv("CLOUDCONVERT_API_KEY", raising=False)
+    monkeypatch.delenv("ADOBE_CLIENT_ID", raising=False)
+    monkeypatch.delenv("ADOBE_CLIENT_SECRET", raising=False)
+    monkeypatch.delenv("APYHUB_API_KEY", raising=False)
+    monkeypatch.delenv("ZAMZAR_API_KEY", raising=False)
+    monkeypatch.delenv("PDF_REMOTE_CONVERTER_API_KEY", raising=False)
+    # An endpoint nothing listens on, so the conversion fails fast.
+    monkeypatch.setenv("PDF_REMOTE_CONVERTER_LIBREOFFICE_URL", "http://127.0.0.1:1")
+
+    result = cli("convert", "--provider", "libreoffice", str(input_file), str(output_file))
+
+    assert result.exit_code == 1
+    assert "Error" in result.stderr
+    assert "libreoffice" in result.stderr
