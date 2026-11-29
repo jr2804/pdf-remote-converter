@@ -25,7 +25,7 @@ class DummyClient(httpx.Client):
         super().__init__()
         self._responses = list(responses)
 
-    def request(self, method: str, url: str, **kwargs: object) -> httpx.Response:
+    def request(self, method: str, url: httpx.URL | str, **kwargs: object) -> httpx.Response:
         if not self._responses:
             msg = f"Unexpected request: {method} {url}"
             raise AssertionError(msg)
@@ -48,7 +48,7 @@ def test_zamzar_convert_success(tmp_path: Path) -> None:
     input_path.write_text("hello", encoding="utf-8")
     output_path = tmp_path / "output.pdf"
 
-    upload_response = httpx.Response(201, json={"id": "file-1"}, extensions={"from_cache": True})
+    upload_response = httpx.Response(201, json={"id": "file-1"}, extensions={"caching": {"from_cache": True}})
     convert_response = httpx.Response(201, json={"id": "conv-1"})
     poll_response = httpx.Response(
         200,

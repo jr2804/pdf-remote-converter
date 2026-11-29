@@ -6,7 +6,7 @@
 
 Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier.
 
-### Supported Providers
+## Supported Providers
 
 | Provider | Free Tier | Formats | Notes |
 |----------|-----------|---------|-------|
@@ -19,7 +19,7 @@ Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/
 ## Features
 
 - **Multiple Cloud Providers**: Support for 5 different conversion backends with automatic failover
-- **HTTP Caching**: Efficient caching with Hishel to reduce API calls and costs
+- **HTTP Caching**: Hishel-backed RFC 9111 caching for provider downloads (`--force` to bypass)
 - **CLI and Library**: Use as a command-line tool or Python library
 - **Automatic Failover**: Seamless fallback when providers are unavailable or quota exhausted
 - **Modern Python**: Built with Python 3.13+, strict type checking, and 100% test coverage
@@ -209,7 +209,7 @@ uv run zensical build
 
 ## Project Structure
 
-```
+```text
 pdf-remote-converter/
 ├── docs/                                   # Zensical documentation
 ├── src/pdf_remote_converter/

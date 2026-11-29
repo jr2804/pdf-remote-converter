@@ -103,7 +103,7 @@ def test_cloudconvert_missing_job_id_in_response(tmp_path: Path) -> None:
     response = httpx.Response(
         201,
         json={"data": {"tasks": []}},  # Missing 'id' field
-        extensions={"from_cache": False},
+        extensions={"caching": {"from_cache": False}},
     )
     client = DummyClient([response])
     provider = CloudConvertProvider(api_key="token", http_client=client)
@@ -128,7 +128,7 @@ def test_cloudconvert_missing_import_task(tmp_path: Path) -> None:
                 ],
             }
         },
-        extensions={"from_cache": False},
+        extensions={"caching": {"from_cache": False}},
     )
     client = DummyClient([response])
     provider = CloudConvertProvider(api_key="token", http_client=client)
@@ -156,7 +156,7 @@ def test_cloudconvert_missing_upload_form(tmp_path: Path) -> None:
                 ],
             }
         },
-        extensions={"from_cache": False},
+        extensions={"caching": {"from_cache": False}},
     )
     client = DummyClient([response])
     provider = CloudConvertProvider(api_key="token", http_client=client)
@@ -189,7 +189,7 @@ def test_cloudconvert_upload_failure(tmp_path: Path) -> None:
                 ],
             }
         },
-        extensions={"from_cache": False},
+        extensions={"caching": {"from_cache": False}},
     )
     upload_response = httpx.Response(400, json={"error": "Upload failed"})
 
@@ -224,7 +224,7 @@ def test_cloudconvert_job_error_status(tmp_path: Path) -> None:
                 ],
             }
         },
-        extensions={"from_cache": False},
+        extensions={"caching": {"from_cache": False}},
     )
     upload_response = httpx.Response(200)
     poll_response = httpx.Response(
@@ -269,7 +269,7 @@ def test_cloudconvert_missing_export_task(tmp_path: Path) -> None:
                 ],
             }
         },
-        extensions={"from_cache": False},
+        extensions={"caching": {"from_cache": False}},
     )
     upload_response = httpx.Response(200)
     poll_response = httpx.Response(

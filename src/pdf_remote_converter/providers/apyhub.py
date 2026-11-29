@@ -12,7 +12,7 @@ from pdf_remote_converter.exceptions import (
     ConversionError,
     ProviderUnavailableError,
 )
-from pdf_remote_converter.http import create_cached_client
+from pdf_remote_converter.http import create_cached_client, is_from_cache
 from pdf_remote_converter.providers.base import AbstractProvider
 from pdf_remote_converter.providers.models import ConversionResult
 
@@ -72,7 +72,7 @@ class ApyHubProvider(AbstractProvider):
         )
         output_path.write_bytes(response.content)
 
-        from_cache = bool(response.extensions.get("from_cache"))
+        from_cache = is_from_cache(response)
         return ConversionResult(
             output_path=output_path,
             provider=self.name,

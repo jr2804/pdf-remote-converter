@@ -70,7 +70,7 @@ def test_cloudconvert_convert_success(tmp_path: Path) -> None:
                 ],
             }
         },
-        extensions={"from_cache": True},
+        extensions={"caching": {"from_cache": True}},
     )
     upload_response = httpx.Response(200)
     poll_response = httpx.Response(

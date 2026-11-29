@@ -5,26 +5,40 @@ from __future__ import annotations
 from pathlib import Path
 
 import httpx
-from hishel import CacheOptions, SpecificationPolicy, SyncSqliteStorage
-from hishel.httpx import SyncCacheClient
+from hishel import CacheOptions, SqliteStorage
+from hishel.httpx import CacheClient
 
 
-def create_cached_client(cache_dir: Path | None = None) -> SyncCacheClient:
-    """Create a cached HTTP client using hishel and SQLite storage."""
+def create_cached_client(cache_dir: Path | None = None) -> CacheClient:
+    """Create a cached HTTP client using hishel and SQLite storage.
+
+    The client follows RFC 9111 with a shared cache and caches POST responses as
+    well as GET ones, matching the behaviour the providers rely on.
+    """
     resolved_cache_dir = cache_dir or Path("~/.cache/pdf-remote-converter").expanduser()
     resolved_cache_dir.mkdir(parents=True, exist_ok=True)
 
-    policy = SpecificationPolicy(
-        cache_options=CacheOptions(
-            shared=True,
-            supported_methods=["GET", "POST"],
-        )
+    storage = SqliteStorage(database_path=resolved_cache_dir / "http_cache.sqlite")
+    cache_options = CacheOptions(
+        shared=True,
+        supported_methods=["GET", "POST"],
     )
-    storage = SyncSqliteStorage(database_path=resolved_cache_dir / "http_cache.sqlite")
 
-    return SyncCacheClient(storage=storage, policy=policy)
+    return CacheClient(storage=storage, rfc=cache_options)
 
 
 def create_uncached_client() -> httpx.Client:
     """Create an HTTP client without caching (for --force flag)."""
     return httpx.Client()
+
+
+def is_from_cache(response: httpx.Response) -> bool:
+    """Return whether a response was served from the HTTP cache.
+
+    Hishel records the cache status in the ``caching`` response extension.
+    Responses that did not go through a cached client carry no such extension.
+    """
+    caching = response.extensions.get("caching")
+    if not isinstance(caching, dict):
+        return False
+    return bool(caching.get("from_cache", False))

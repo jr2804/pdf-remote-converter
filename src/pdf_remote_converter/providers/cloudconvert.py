@@ -14,7 +14,7 @@ from pdf_remote_converter.exceptions import (
     QuotaExceededError,
     RateLimitError,
 )
-from pdf_remote_converter.http import create_cached_client
+from pdf_remote_converter.http import create_cached_client, is_from_cache
 from pdf_remote_converter.providers.base import AbstractProvider
 from pdf_remote_converter.providers.models import ConversionResult
 
@@ -84,7 +84,7 @@ class CloudConvertProvider(AbstractProvider):
         download_response.raise_for_status()
         output_path.write_bytes(download_response.content)
 
-        from_cache = bool(create_response.extensions.get("from_cache"))
+        from_cache = is_from_cache(create_response)
         return ConversionResult(
             output_path=output_path,
             provider=self.name,

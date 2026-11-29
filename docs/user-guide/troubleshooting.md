@@ -2,31 +2,42 @@
 title: Troubleshooting
 ---
 
-# Troubleshooting
+## Troubleshooting
 
-## Common Issues
+### Common Issues
 
-### Authentication Failed
+#### Authentication Failed
 
 - **Error**: `AuthenticationError`
 - **Solution**: Verify API keys and environment variables.
 
-### No Providers Available
+#### No Providers Available
 
 - **Error**: `NoProviderConfiguredError`
 - **Solution**: Set at least one API key or `PDF_REMOTE_CONVERTER_API_KEY`.
 
-### All Providers Failed
+#### All Providers Failed
 
 - **Error**: `AllProvidersFailedError`
 - **Solution**: Check quotas, credentials, and network connectivity.
 
-### Provider Unavailable
+#### Provider Unavailable
 
 - **Error**: `ProviderUnavailableError`
 - **Solution**: Retry or use a different provider.
 
-## Logs
+### HTTP Caching
+
+Responses are cached with [Hishel](https://hishel.com/) in RFC 9111 mode, using a SQLite database under
+`~/.cache/pdf-remote-converter` (override with `PDF_REMOTE_CONVERTER_CACHE_DIR`).
+
+- `GET` responses are served from the cache when the provider marked them cacheable.
+- `POST` responses — which is what every conversion uses — are written through to the origin and are
+  **never** served from the cache, because RFC 9111 requires unsafe methods to reach the origin.
+  `ConversionResult.from_cache` is therefore `False` for conversions.
+- Use `--force` to bypass the cache entirely for one run.
+
+### Logs
 
 Enable verbose logging to debug issues:
 
@@ -34,7 +45,7 @@ Enable verbose logging to debug issues:
 uv run pdf-remote-converter convert input.docx output.pdf --verbose
 ```
 
-## Related
+### Related
 
 - [Configuration](configuration.md) - Verify environment variables.
 - [Supported Providers](providers.md) - Provider-specific limitations.

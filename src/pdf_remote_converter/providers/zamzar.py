@@ -16,7 +16,7 @@ from pdf_remote_converter.exceptions import (
     QuotaExceededError,
     RateLimitError,
 )
-from pdf_remote_converter.http import create_cached_client
+from pdf_remote_converter.http import create_cached_client, is_from_cache
 from pdf_remote_converter.providers.base import AbstractProvider
 from pdf_remote_converter.providers.models import ConversionResult
 
@@ -70,7 +70,7 @@ class ZamzarProvider(AbstractProvider):
         return ConversionResult(
             output_path=output_path,
             provider=self.name,
-            from_cache=bool(job_response.extensions.get("from_cache")),
+            from_cache=is_from_cache(job_response),
             credits_used=1,
         )
 

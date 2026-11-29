@@ -58,7 +58,7 @@ def test_apyhub_convert_docx_success(tmp_path: Path) -> None:
     response = httpx.Response(
         200,
         content=b"%PDF-1.4-fake-content",
-        extensions={"from_cache": True},
+        extensions={"caching": {"from_cache": True}},
         request=httpx.Request("POST", "https://api.apyhub.com/convert/word-file/pdf-file"),
     )
     client = DummyClient([response])
