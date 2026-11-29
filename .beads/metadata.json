@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "pdfre",
+  "project_id": "155cbc7a-8e4e-44a9-99b3-1dfcf444dbcb"
+}
