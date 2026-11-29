@@ -4,7 +4,9 @@ title: Google Drive Setup
 
 ## Google Drive Setup
 
-Google Drive provides **unlimited conversions** by leveraging Google Docs/Sheets/Slides to convert Office documents to PDF. This guide shows you how to set up a Google Cloud Service Account and obtain the required JSON credentials file.
+Google Drive provides **unlimited conversions** by leveraging Google Docs/Sheets/Slides to convert
+Office documents to PDF. This guide shows you how to set up a Google Cloud Service Account and obtain
+the required JSON credentials file.
 
 ### Overview
 

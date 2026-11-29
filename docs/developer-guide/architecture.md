@@ -6,7 +6,8 @@ title: Architecture
 
 ### Overview
 
-PDF Remote Converter is structured as a Python CLI tool and library. It uses a provider-based architecture to support multiple cloud API backends with failover and HTTP caching.
+PDF Remote Converter is structured as a Python CLI tool and library. It uses a provider-based
+architecture to support multiple cloud API backends with failover and HTTP caching.
 
 ### Key Components
 
