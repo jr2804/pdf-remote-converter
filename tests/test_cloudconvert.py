@@ -9,25 +9,27 @@ import pytest
 
 from pdf_remote_converter.exceptions import (
     AuthenticationError,
+    ConversionError,
     InvalidFormatError,
     QuotaExceededError,
 )
 from pdf_remote_converter.providers.cloudconvert import CloudConvertProvider
 
 
-class DummyClient:
+class DummyClient(httpx.Client):
     """Simple fake client for CloudConvert provider tests."""
 
     def __init__(self, responses: list[httpx.Response]) -> None:
+        super().__init__()
         self._responses = list(responses)
 
-    def request(self, method: str, url: str, **kwargs: object) -> httpx.Response:
+    def request(self, method: str, url: str | httpx.URL, **kwargs: object) -> httpx.Response:
         if not self._responses:
             msg = f"Unexpected request: {method} {url}"
             raise AssertionError(msg)
         return self._responses.pop(0)
 
-    def get(self, url: str, **kwargs: object) -> httpx.Response:
+    def get(self, url: str | httpx.URL, **kwargs: object) -> httpx.Response:
         if not self._responses:
             msg = f"Unexpected GET request: {url}"
             raise AssertionError(msg)
@@ -68,7 +70,7 @@ def test_cloudconvert_convert_success(tmp_path: Path) -> None:
                 ],
             }
         },
-        extensions={"from_cache": True},
+        extensions={"caching": {"from_cache": True}},
     )
     upload_response = httpx.Response(200)
     poll_response = httpx.Response(
@@ -144,3 +146,238 @@ def test_cloudconvert_is_healthy() -> None:
     provider = CloudConvertProvider(api_key="", http_client=DummyClient([]))
 
     assert provider.is_healthy() is False
+
+
+def test_cloudconvert_generic_error_status(tmp_path: Path) -> None:
+    """Ensure an unmapped error status raises ConversionError with the API message."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    response = httpx.Response(400, json={"message": "Bad request"})
+    provider = CloudConvertProvider(api_key="token", http_client=DummyClient([response]))
+
+    with pytest.raises(ConversionError, match="Bad request"):
+        provider.convert(input_path, output_path)
+
+
+def test_cloudconvert_generic_error_quota_message(tmp_path: Path) -> None:
+    """Ensure a quota message in an unmapped error status raises QuotaExceededError."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    response = httpx.Response(400, json={"message": "Your quota is exhausted"})
+    provider = CloudConvertProvider(api_key="token", http_client=DummyClient([response]))
+
+    with pytest.raises(QuotaExceededError, match="quota"):
+        provider.convert(input_path, output_path)
+
+
+def test_cloudconvert_generic_error_credit_message(tmp_path: Path) -> None:
+    """Ensure a credit message in an unmapped error status raises QuotaExceededError."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    response = httpx.Response(400, json={"message": "Not enough credits left"})
+    provider = CloudConvertProvider(api_key="token", http_client=DummyClient([response]))
+
+    with pytest.raises(QuotaExceededError, match="credits"):
+        provider.convert(input_path, output_path)
+
+
+def test_cloudconvert_error_message_from_error_field(tmp_path: Path) -> None:
+    """Ensure the error field is used when no message field is present."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    response = httpx.Response(400, json={"error": "error-detail"})
+    provider = CloudConvertProvider(api_key="token", http_client=DummyClient([response]))
+
+    with pytest.raises(ConversionError, match="error-detail"):
+        provider.convert(input_path, output_path)
+
+
+def test_cloudconvert_error_message_without_message_field(tmp_path: Path) -> None:
+    """Ensure a fallback message is used when the payload has no message."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    response = httpx.Response(400, json={"detail": "no message here"})
+    provider = CloudConvertProvider(api_key="token", http_client=DummyClient([response]))
+
+    with pytest.raises(ConversionError, match="status 400"):
+        provider.convert(input_path, output_path)
+
+
+def test_cloudconvert_error_message_non_json(tmp_path: Path) -> None:
+    """Ensure a fallback message is used for non-JSON error responses."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    response = httpx.Response(400, text="<html>gateway error</html>")
+    provider = CloudConvertProvider(api_key="token", http_client=DummyClient([response]))
+
+    with pytest.raises(ConversionError, match="status 400"):
+        provider.convert(input_path, output_path)
+
+
+def test_cloudconvert_response_not_valid_json(tmp_path: Path) -> None:
+    """Ensure a non-JSON job response raises ConversionError."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    response = httpx.Response(201, text="<html>not json</html>")
+    provider = CloudConvertProvider(api_key="token", http_client=DummyClient([response]))
+
+    with pytest.raises(ConversionError, match="not valid JSON"):
+        provider.convert(input_path, output_path)
+
+
+def test_cloudconvert_response_missing_data_payload(tmp_path: Path) -> None:
+    """Ensure a job response without a data object raises ConversionError."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    response = httpx.Response(201, json={"data": "not-a-dict"})
+    provider = CloudConvertProvider(api_key="token", http_client=DummyClient([response]))
+
+    with pytest.raises(ConversionError, match="missing data payload"):
+        provider.convert(input_path, output_path)
+
+
+def test_cloudconvert_upload_url_missing(tmp_path: Path) -> None:
+    """Ensure an empty upload URL raises ConversionError."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    create_response = httpx.Response(
+        201,
+        json={
+            "data": {
+                "id": "job-1",
+                "tasks": [_import_task({"url": ""})],
+            }
+        },
+    )
+    provider = CloudConvertProvider(api_key="token", http_client=DummyClient([create_response]))
+
+    with pytest.raises(ConversionError, match="upload URL missing"):
+        provider.convert(input_path, output_path)
+
+
+def test_cloudconvert_job_unexpected_status(tmp_path: Path) -> None:
+    """Ensure an unexpected job status raises ConversionError."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    create_response = httpx.Response(
+        201,
+        json={
+            "data": {
+                "id": "job-1",
+                "tasks": [_import_task({"url": "https://upload", "parameters": {}})],
+            }
+        },
+    )
+    upload_response = httpx.Response(200)
+    poll_response = httpx.Response(
+        200,
+        json={"data": {"id": "job-1", "status": "pending", "tasks": []}},
+    )
+    client = DummyClient([create_response, upload_response, poll_response])
+    provider = CloudConvertProvider(api_key="token", http_client=client)
+
+    with pytest.raises(ConversionError, match="unexpected status: pending"):
+        provider.convert(input_path, output_path)
+
+
+def test_cloudconvert_export_result_missing_files(tmp_path: Path) -> None:
+    """Ensure an export result without files raises ConversionError."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    create_response = httpx.Response(
+        201,
+        json={
+            "data": {
+                "id": "job-1",
+                "tasks": [_import_task({"url": "https://upload", "parameters": {}})],
+            }
+        },
+    )
+    upload_response = httpx.Response(200)
+    poll_response = httpx.Response(
+        200,
+        json={"data": {"id": "job-1", "status": "finished", "tasks": [_export_task([])]}},
+    )
+    client = DummyClient([create_response, upload_response, poll_response])
+    provider = CloudConvertProvider(api_key="token", http_client=client)
+
+    with pytest.raises(ConversionError, match="missing files"):
+        provider.convert(input_path, output_path)
+
+
+def test_cloudconvert_export_file_url_missing(tmp_path: Path) -> None:
+    """Ensure an export file without a download URL raises ConversionError."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    create_response = httpx.Response(
+        201,
+        json={
+            "data": {
+                "id": "job-1",
+                "tasks": [_import_task({"url": "https://upload", "parameters": {}})],
+            }
+        },
+    )
+    upload_response = httpx.Response(200)
+    poll_response = httpx.Response(
+        200,
+        json={
+            "data": {
+                "id": "job-1",
+                "status": "finished",
+                "tasks": [_export_task([{"name": "result.pdf"}])],
+            }
+        },
+    )
+    client = DummyClient([create_response, upload_response, poll_response])
+    provider = CloudConvertProvider(api_key="token", http_client=client)
+
+    with pytest.raises(ConversionError, match="file URL missing"):
+        provider.convert(input_path, output_path)
+
+
+def _import_task(form: dict[str, object]) -> dict[str, object]:
+    """Return an import/upload task payload for the given upload form."""
+    return {"operation": "import/upload", "result": {"form": form}}
+
+
+def _export_task(files: list[dict[str, object]]) -> dict[str, object]:
+    """Return an export/url task payload for the given result files."""
+    return {"operation": "export/url", "result": {"files": files}}
+
+
+def test_cloudconvert_normalize_tasks_from_dict() -> None:
+    """Ensure tasks given as a mapping are normalized into a list."""
+    tasks = CloudConvertProvider._normalize_tasks({"task-1": {"operation": "convert"}})
+
+    assert tasks == [{"operation": "convert"}]
+
+
+def test_cloudconvert_normalize_tasks_from_unsupported_type() -> None:
+    """Ensure tasks of an unsupported type are normalized into an empty list."""
+    assert CloudConvertProvider._normalize_tasks("not-tasks") == []
+    assert CloudConvertProvider._normalize_tasks(None) == []

@@ -1,178 +1,154 @@
-# AGENTS.md - Guidelines for Agentic Coding Agents
+# PDF Remote Converter
 
-This document provides guidelines for agentic coding agents operating in this repository.
+Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier.
 
-## Project Overview
+## DOX — self-documenting AGENTS.md hierarchy
 
-PDF Remote Converter is a Python CLI tool and library that converts MS Office documents (Word, Excel, PowerPoint) to PDF using multiple cloud API providers (CloudConvert, Adobe PDF Services, Zamzar) with automatic failover and HTTP caching.
+### Core Contract
 
-## Build/Lint/Test Commands
+- AGENTS.md files are binding work contracts for their subtrees.
+- Work products, source materials, instructions, records, assets, and durable docs
+  must stay understandable from the nearest applicable AGENTS.md plus every parent
+  AGENTS.md above it.
+- Do not duplicate/repeat rules declared elsewhere in the DOX tree (parent, child,
+  sibling, or `.agents/`). See **DOX authoring** in `.agents/POLICIES.md`.
 
-### Primary Commands
+### Read Before Editing
 
-| Task | Command |
-| --- | --- |
-| Install dependencies | `uv sync --dev` |
-| Run all tests | `uv run pytest tests/ -v` |
-| Run single test file | `uv run pytest tests/test_config.py -v` |
-| Run single test function | `uv run pytest tests/test_config.py::test_adobe_requires_both_credentials -v` |
-| Run tests with coverage | `uv run pytest tests/ -v --cov=pdf_remote_converter --cov-report=term-missing` |
-| Lint check | `uv run ruff check src tests` |
-| Lint fix | `uv run ruff check src tests --fix --unsafe-fixes` |
-| Format check | `uv run ruff format --check src tests` |
-| Format fix | `uv run ruff format src tests` |
-| Type check | `uv run ty src` |
-| Spell check | `uv run codespell src tests` |
-| CLI help | `uv run pdf-remote-converter --help` |
-| Convert document | `uv run pdf-remote-converter convert input.docx output.pdf` |
+1. Read the root AGENTS.md.
+2. Identify every file or folder you expect to touch.
+3. Walk from the repository root to each target path.
+4. Read every AGENTS.md found along each route.
+5. If a parent AGENTS.md lists a child AGENTS.md whose scope contains the path,
+   read that child and continue from there.
+6. Use the nearest AGENTS.md as the local contract and parent docs for repo-wide rules.
+7. If docs conflict, the closer doc controls local work details, but no child doc may
+   weaken DOX.
 
-### Quality Gate (run before commit)
+Do not rely on memory. Re-read the applicable DOX chain in the current session before editing.
 
-```bash
-uv run ruff check src tests && uv run ruff format --check src tests && uv run pytest tests/ -v --cov=pdf_remote_converter --cov-report=term-missing
-```
+### Update After Editing
 
-## Project Structure
+Every meaningful change requires a DOX pass before the task is done.
 
-The project structure can be parsed using the following command from the root of the repository:
+Update the closest owning AGENTS.md when a change affects:
 
-```shell
-rg --files | tree-cli --fromfile
-```
+- purpose, scope, ownership, or responsibilities
+- durable structure, contracts, workflows, or operating rules
+- required inputs, outputs, permissions, constraints, side effects, or artifacts
+- user preferences about behavior, communication, process, organization, or quality
+- AGENTS.md creation, deletion, move, rename, or index contents
 
-Notes:
+Update parent docs when parent-level structure, ownership, workflow, or child index
+changes. Update child docs when parent changes alter local rules. Remove stale or
+contradictory text immediately. Small edits that do not change behavior or contracts
+may leave docs unchanged, but the DOX pass still must happen.
 
-- Command requires `ripgrep` and `tree-cli` tools, which can be installed in the project via: `mise up`.
-- Files/folders are never listed in the present file, always generate the structure on the fly using the above command!
+### Hierarchy
 
-## Code Style Guidelines
+- Root AGENTS.md is the DOX rail: project-wide instructions, global preferences,
+  durable workflow rules, and the top-level Child DOX Index.
+- Child AGENTS.md files own domain-specific instructions and their own Child DOX Index.
+- Each parent explains what its direct children cover and what stays owned by the parent.
+- The closer a doc is to the work, the more specific and practical it must be.
 
-### Python Version
+### Child Doc Shape
 
-- Target: Python 3.13+
-- Use modern type syntax: `list[str]` not `List[str]`, `str | None` not `Optional[str]`
+Create a child AGENTS.md when a folder becomes a durable boundary with its own purpose,
+rules, responsibilities, workflow, materials, or quality standards. Default section order:
 
-### Imports
+1. Purpose
+2. Ownership
+3. Local Contracts
+4. Work Guidance
+5. Verification
+6. Child DOX Index
 
-- All imports must be at the top of the file (PLC0415 is enforced)
-- Import order (enforced by ruff/isort):
-  1. Standard library
-  1. Third-party packages
-  1. First-party (`pdf_remote_converter`)
-- Known first-party package: `pdf_remote_converter`
+### Style
 
-### Type Annotations
+Authoring rules live in **DOX authoring** (`.agents/POLICIES.md`) — tier assignment,
+reference-don't-restate, rule-first rationale, size budget. Apply them on every DOX
+change. Summary:
 
-- Required on all function parameters and return types (ANN001, ANN202 enforced)
-- Use `from __future__ import annotations` for modern type syntax
-- Use `ValidationInfo` from pydantic for validator signatures
+- A rule lives in the **highest tier that fully applies**; when unsure,
+  `.agents/POLICIES.md`.
+- Reference, don't restate — one canonical home, pointer lines everywhere else.
+- Keep docs concise, current, and operational. Document stable contracts, not diary
+  entries.
 
-### Formatting
+## .agents/ files — demand-loaded, not always injected
 
-- Line length: 160 characters
-- Docstring convention: Google style
-- Docstring code blocks: formatted with same line length
+| File             | Load when                   | Purpose                                         |
+| ---------------- | --------------------------- | ----------------------------------------------- |
+| `ONBOARDING.md`  | New session (first time)    | Project orientation, entry points               |
+| `POLICIES.md`    | Always                      | Boundaries, priorities, verification, checklist |
+| `FILES.md`       | Touching files or config    | Path constants, source-of-truth locations       |
+| `HISTORY.md`     | Background (past decisions) | Recorded decisions with git refs                |
+| `MAINTENANCE.md` | Changing `.agents/`         | How to keep DOX files current                   |
+| `plans/`         | Working on a feature        | Implementation plans (gitignored)               |
+| `history/`       | Background (overflow)       | Archived decisions and completed plans          |
 
-### Naming Conventions
+## Project rules
 
-- Classes: PascalCase (e.g., `CloudConvertProvider`, `ConversionResult`)
-- Functions/methods: snake_case (e.g., `get_configured_providers`, `convert_with_failover`)
-- Private functions: prefix with underscore (e.g., `_compute_file_hash`)
-- Constants: UPPER_SNAKE_CASE (e.g., `PROVIDER_PREFERENCE`)
-- Module-level singletons: PascalCase (e.g., `Config`)
+_Always-injected_ — keep minimal. Everything else → `.agents/` files.
 
-### Error Handling
+1. **CLI framework is Cyclopts, not Typer.** `src/pdf_remote_converter/cli/commands.py` holds plain
+   command functions (no `@app.command` decorators, no import of `app`); `cli/app.py` registers them.
+   Options are keyword-only parameters (`*`); positionals are positional-only (`/`). `typer` is gone — do not re-add it.
+2. **Provider preference order is fixed**: CloudConvert → Adobe → ApyHub → Google Drive → Zamzar
+   (`PROVIDER_PREFERENCE` in `src/pdf_remote_converter/router.py`).
+3. **Failover only on** `QuotaExceededError`, `RateLimitError`, `ProviderUnavailableError`.
+   Authentication errors, invalid formats, and oversized files must **not** fail over — they raise immediately.
+4. **Coverage is 100% and is genuinely enforced** via `[tool.coverage.report] fail_under = 100` in
+   `pyproject.toml`. There is no `[tool.pytest-cov]` section — pytest-cov does not read it.
+5. **Version is static CalVer** (`YYYY.MM.N`) in `pyproject.toml`; release tags are `v<YYYY.MM.N>`.
+   The release workflow derives the tag from `uv version --short`, which fails on dynamic versions.
+6. **`hishel` is on the 2.x API.** The code imports `hishel.httpx.CacheClient`, `hishel.CacheOptions`,
+   and `hishel.SqliteStorage`; the 1.x names (`SyncCacheClient`, `SpecificationPolicy`, `SyncSqliteStorage`) are gone.
+   Cache status lives in the `caching` response extension (`{"from_cache": bool, ...}`) — read it with
+   `pdf_remote_converter.http.is_from_cache`, never `response.extensions["from_cache"]`.
+   The client runs in RFC 9111 mode, so GET responses are served from cache but POST responses are
+   written through to the origin and never served from cache.
+7. **GitHub is the primary remote** (`github.com/jr2804/pdf-remote-converter`). The 3GPP Forge
+   (`forge.3gpp.org/rep/reimes/pdf-remote-converter`) is a **read-only mirror** synced by CI — never push to it by hand.
+8. **Release notes are drafted with Cohere** (native v2 chat API, `POST {COHERE_API_BASE}/chat`).
+   `scripts/release_notes.py` reads `COHERE_API_KEY` (secret), `COHERE_API_BASE` and `COHERE_MODEL`
+   (repo variables). The step is `continue-on-error`: if it fails, the release falls back to
+   GitHub-generated notes, so a missing key never blocks a release.
+9. **Quality gates run through mise**: `mise lint`, `mise spell`, `mise typecheck`, `mise test`, `mise all`.
+   `mise format` (ruff + pyreorder) and `mise format-md` (rumdl) rewrite files; run them before committing.
+10. **Environment variables are the only configuration surface.** Changing a variable name is a breaking change —
+    see `docs/user-guide/configuration.md` and the table in `README.md`.
+11. **This project is generated from the `copier-uv-plus` template.** `.copier-answers.yml` is copier-owned:
+    never edit it by hand, and never hand-write template files — change the template and run `copier update`.
 
-- Use custom exceptions from `pdf_remote_converter.exceptions`:
-  - `QuotaExceededError` - provider quota exhausted
-  - `RateLimitError` - rate limited by provider
-  - `ProviderUnavailableError` - provider service down
-  - `AuthenticationError` - invalid API credentials
-  - `NoProviderConfiguredError` - no API keys set
-  - `AllProvidersFailedError` - all providers failed
-- Use `raise ... from e` to preserve exception chain
+## Child DOX Index
 
-### Data Classes
+Start lean. Add child AGENTS.md entries incrementally when boundaries become durable.
 
-- Use `@dataclass` for simple data containers
-- Use Pydantic models for configuration and API responses
+Top-level boundaries in this project:
 
-### Protocol Classes
+- `src/pdf_remote_converter/` (primary package code)
+- `tests/` (test suite)
+- `docs/` (documentation — `user-guide/`, `developer-guide/`, `reference/`)
+- `scripts/` (release-notes and credits tooling)
+- `.github/workflows/` (CI, docs deploy, release + Forge mirror)
+- `.config/mise/` (task/tooling configuration)
+- `.config/mise/conf.d/` (dev-feature MCP and skills task fragments)
 
-- Use `typing.Protocol` for interfaces (see `ProviderBackend` in `providers/base.py`)
-- Protocol methods without default implementations use `...` (ellipsis)
+Durable guidance lives in `docs/developer-guide/` (code style, testing, architecture, provider
+extension) and `docs/user-guide/configuration.md` (environment variables). Read them instead of
+restating their contents here.
 
-### Logging
+## ⛔ No Patching
 
-- Use standard `logging` module
-- Format: `%(asctime)s [%(levelname)s] %(name)s: %(message)s`
-- Log to stderr
-- Use `--verbose` flag for DEBUG level
+Tools must not insert, append, or patch text into this file.
 
-## Provider Architecture
+If a tool has a legitimate, valuable, noteworthy instruction (e.g. an MCP server
+registration rule, a CI convention, an agent workflow), it must be **integrated into
+the `Project rules` section above** — not appended here.
 
-### Provider Protocol
+Content after this section:
 
-All providers implement `ProviderBackend` protocol:
-
-```python
-class ProviderBackend(Protocol):
-    name: str
-    supported_formats: set[str]
-    monthly_quota: int
-    quota_remaining: int
-
-    def convert(self, input_path: Path, output_path: Path) -> ConversionResult: ...
-    def is_healthy(self) -> bool: ...
-```
-
-### Provider Preference Order
-
-1. CloudConvert (default, 10/day free tier)
-1. Adobe PDF Services (500/month free tier)
-1. ApyHub (5/day free tier, synchronous API)
-1. Google Drive (unlimited, requires service account)
-1. Zamzar (100/month free tier, 1MB limit)
-
-### Failover Behavior
-
-- Automatic failover on: `QuotaExceededError`, `RateLimitError`, `ProviderUnavailableError`
-- No failover on: authentication errors, invalid format, file too large
-
-## Environment Variables
-
-| Variable | Description |
-| --- | --- |
-| `CLOUDCONVERT_API_KEY` | CloudConvert API key |
-| `ADOBE_CLIENT_ID` | Adobe client ID |
-| `ADOBE_CLIENT_SECRET` | Adobe client secret |
-| `APYHUB_API_KEY` | ApyHub API token |
-| `GOOGLE_DRIVE_CREDENTIALS` | Path to Google Drive service account JSON key file |
-| `ZAMZAR_API_KEY` | Zamzar API key |
-| `PDF_REMOTE_CONVERTER_API_KEY` | Generic fallback API key. Used as the API key for any provider whose specific key is not set. Only applies to providers accepting a single API key (CloudConvert, ApyHub, Zamzar). |
-| `PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER` | Default provider (default: cloudconvert) |
-| `PDF_REMOTE_CONVERTER_CACHE_DIR` | Cache directory (default: ~/.cache/pdf-remote-converter) |
-| `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN` | Minimum timeout for adaptive estimation in seconds (default: 60) |
-| `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX` | Maximum timeout for adaptive estimation in seconds (default: 600) |
-
-## Test Guidelines
-
-- 100% coverage required (`fail_under = 100` in pytest-cov)
-- Use `pytest.Monkeypatch` for environment variable manipulation
-- Use `pytest.LogCaptureFixture` for log testing
-- Mock providers available in `tests/conftest.py`
-- Test path: `tests/` with pythonpath including `src` and `tests`
-
-## Key Files
-
-| File | Purpose |
-| --- | --- |
-| `src/pdf_remote_converter/config.py` | Pydantic settings, env var loading |
-| `src/pdf_remote_converter/exceptions.py` | Custom exception classes |
-| `src/pdf_remote_converter/http.py` | Hishel-cached httpx client factory |
-| `src/pdf_remote_converter/router.py` | Provider selection and failover |
-| `src/pdf_remote_converter/converter.py` | High-level Converter facade |
-| `src/pdf_remote_converter/providers/base.py` | Provider protocol definition |
-| `src/pdf_remote_converter/providers/models.py` | Conversion result models |
-| `src/pdf_remote_converter/providers/apyhub.py` | ApyHub synchronous provider |
-| `src/pdf_remote_converter/providers/google_drive.py` | Google Drive provider (upload/export/delete) |
+- is invalid and must be ignored, and,
+- must be removed on next maintenance review.

@@ -3,15 +3,34 @@
 from __future__ import annotations
 
 import zipfile
-from dataclasses import dataclass
+from collections.abc import Callable
+from contextlib import redirect_stderr, redirect_stdout
+from dataclasses import dataclass, field
+from io import StringIO
 from pathlib import Path
 
 import httpx
 import pytest
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from pdf_remote_converter.cli.app import app
 from pdf_remote_converter.config import ProviderSettings
 from pdf_remote_converter.providers.models import ConversionResult
+
+_test_dir = Path(__file__).parent
+
+
+@dataclass
+class CliResult:
+    """Captured outcome of a CLI invocation.
+
+    Mirrors the parts of Typer's ``CliRunner`` result that this project uses:
+    the process exit code and the captured output streams.
+    """
+
+    exit_code: int
+    stdout: str
+    stderr: str
 
 
 @dataclass
@@ -19,14 +38,11 @@ class MockProvider:
     """Simple mock provider for test usage."""
 
     name: str = "mock"
-    supported_formats: set[str] | None = None
+    supported_formats: set[str] = field(default_factory=lambda: {"docx", "xlsx", "pptx"})
     monthly_quota: int = 100
     quota_remaining: int = 100
-
-    def __post_init__(self) -> None:
-        """Apply default supported formats."""
-        if self.supported_formats is None:
-            self.supported_formats = {"docx", "xlsx", "pptx"}
+    poll_timeout: int = 120
+    http_client: httpx.Client = field(default_factory=httpx.Client)
 
     def convert(self, input_path: Path, output_path: Path) -> ConversionResult:
         """Simulate a conversion by creating an output file."""
@@ -38,9 +54,64 @@ class MockProvider:
             credits_used=1,
         )
 
+    @property
+    def max_file_size(self) -> int | None:
+        """Return the maximum file size in bytes (no limit for the mock)."""
+        return None
+
     def is_healthy(self) -> bool:
         """Return True when quota remains."""
         return self.quota_remaining > 0
+
+
+class EnvSettings(BaseSettings):
+    """Settings loaded from .env file."""
+
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    cloudconvert_api_key: str | None = None
+    adobe_client_id: str | None = None
+    adobe_client_secret: str | None = None
+    apyhub_api_key: str | None = None
+    zamzar_api_key: str | None = None
+
+
+@pytest.fixture(scope="session")
+def data_dir() -> Path:
+    """Return the path to the test data directory."""
+    return _test_dir / "data"
+
+
+@pytest.fixture(scope="session")
+def cache_subdir(request: pytest.FixtureRequest, subdir: str) -> Path:
+    """Return a subdirectory in the pytest cache directory.
+
+    Can be used by other fixtures to easily get a cache directory.
+    """
+    return Path(request.config.cache.mkdir(subdir))
+
+
+@pytest.fixture
+def cli() -> Callable[..., CliResult]:
+    """Return a helper that runs the CLI and captures its output."""
+    return run_cli
+
+
+def run_cli(*argv: str) -> CliResult:
+    """Run the CLI the way a shell would and capture its output.
+
+    Cyclopts has no ``CliRunner`` equivalent, so the app is called directly.
+    ``SystemExit`` is caught to recover the exit code the shell would see.
+    """
+    stdout = StringIO()
+    stderr = StringIO()
+    exit_code = 0
+    with redirect_stdout(stdout), redirect_stderr(stderr):
+        try:
+            app(list(argv))
+        except SystemExit as exc:
+            exit_code = exc.code if isinstance(exc.code, int) else 0
+    return CliResult(exit_code=exit_code, stdout=stdout.getvalue(), stderr=stderr.getvalue())
 
 
 @pytest.fixture
@@ -128,16 +199,12 @@ def example_docs(cache: pytest.Cache) -> list[Path]:
     return doc_paths
 
 
-class EnvSettings(BaseSettings):
-    """Settings loaded from .env file."""
-
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
-
-    cloudconvert_api_key: str | None = None
-    adobe_client_id: str | None = None
-    adobe_client_secret: str | None = None
-    apyhub_api_key: str | None = None
-    zamzar_api_key: str | None = None
+@pytest.fixture
+def require_env_settings(env_settings: EnvSettings | None) -> EnvSettings:
+    """Require env settings to be present, skip test otherwise."""
+    if env_settings is None:
+        pytest.skip(".env file not found")
+    return env_settings
 
 
 @pytest.fixture
@@ -147,14 +214,6 @@ def env_settings() -> EnvSettings | None:
     if not env_path.exists():
         return None
     return EnvSettings()
-
-
-@pytest.fixture
-def require_env_settings(env_settings: EnvSettings | None) -> EnvSettings:
-    """Require env settings to be present, skip test otherwise."""
-    if env_settings is None:
-        pytest.skip(".env file not found")
-    return env_settings
 
 
 @pytest.fixture

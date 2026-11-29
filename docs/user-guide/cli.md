@@ -2,42 +2,76 @@
 title: CLI Reference
 ---
 
-# CLI Reference
+## CLI Reference
 
-## Commands
+```bash
+pdf-remote-converter --help
+```
 
-### `convert`
+### Commands
+
+#### `convert`
 
 Convert a document to PDF.
 
 ```bash
-uv run pdf-remote-converter convert [OPTIONS] INPUT_PATH OUTPUT_PATH
+pdf-remote-converter convert [OPTIONS] INPUT_FILE OUTPUT_FILE
 ```
 
-#### Arguments
+##### Arguments
 
 | Argument | Description |
 |----------|-------------|
-| `INPUT_PATH` | Path to the input file (e.g., `input.docx`). |
-| `OUTPUT_PATH` | Path to the output PDF file (e.g., `output.pdf`). |
+| `INPUT_FILE` | Path to the input Office file to convert (e.g., `input.docx`). |
+| `OUTPUT_FILE` | Path to the output PDF file (e.g., `output.pdf`). |
 
-#### Options
+Both arguments are positional-only: they must be passed as arguments, not as
+`--input-file` / `--output-file` options.
 
-| Option | Description |
-|--------|-------------|
-| `--provider TEXT` | Use a specific provider (e.g., `cloudconvert`, `adobe`). |
-| `--verbose` | Enable verbose logging. |
-| `--no-cache` | Disable HTTP caching. |
-| `--help` | Show help message and exit. |
-
-## Global Options
+##### Options
 
 | Option | Description |
 |--------|-------------|
-| `--version` | Show the version and exit. |
-| `--help` | Show help message and exit. |
+| `--provider`, `-p` | Use a specific provider (`cloudconvert`, `adobe`, `apyhub`, `google_drive`, `zamzar`). |
+| `--api-key` | API key for the provider. Overrides the environment variable for this run. |
+| `--force`, `--no-force` | Force a fresh conversion, bypassing the HTTP cache. Defaults to `--no-force`. |
+| `--verbose`, `-v` | Enable verbose (debug) logging. |
+| `--help` | Show the command help and exit. |
 
-## Related
+### Global Options
+
+| Option | Description |
+|--------|-------------|
+| `--version`, `-v` | Show the version and exit. |
+| `--install-completion` | Install shell completion for the current shell. |
+| `--show-completion` | Show the completion script for the current shell, to copy or customize it. |
+| `--help`, `-h` | Show the help and exit. |
+
+### Exit Codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | Success (or help/version output). |
+| `1` | Conversion failed: no provider is configured, the requested provider is not configured, or every provider failed. |
+| `2` | Usage error: unknown option or missing argument. |
+
+### Examples
+
+```bash
+# Use the default configured provider
+pdf-remote-converter convert input.docx output.pdf
+
+# Pick a provider explicitly
+pdf-remote-converter convert --provider adobe input.pptx output.pdf
+
+# Pass the API key for a single run
+pdf-remote-converter convert --api-key YOUR_KEY --provider zamzar input.docx output.pdf
+
+# Bypass the HTTP cache and log verbosely
+pdf-remote-converter convert --force --verbose input.docx output.pdf
+```
+
+### Related
 
 - [Quickstart](quickstart.md) - Basic usage examples.
 - [Configuration](configuration.md) - Environment variables and settings.

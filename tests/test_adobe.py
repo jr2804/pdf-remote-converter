@@ -9,6 +9,7 @@ import pytest
 
 from pdf_remote_converter.exceptions import (
     AuthenticationError,
+    ConversionError,
     InvalidFormatError,
     QuotaExceededError,
 )
@@ -61,11 +62,6 @@ class DummyPDFServicesResponse:
     def get_result(self) -> DummyCreatePDFResult:
         """Return the job result."""
         return self._result
-
-
-def _build_provider() -> AdobeProvider:
-    # Test credentials - not real values
-    return AdobeProvider(client_id="test_client_id", client_secret="test_secret_value")  # noqa: S106
 
 
 def test_adobe_provider_initialization() -> None:
@@ -174,3 +170,70 @@ def test_adobe_is_healthy() -> None:
     provider = AdobeProvider(client_id="", client_secret="")
 
     assert provider.is_healthy() is False
+
+
+def test_adobe_convert_failure_sdk_exception(tmp_path: Path) -> None:
+    """Ensure SDK failures raise ConversionError."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    with (
+        mock.patch("pdf_remote_converter.providers.adobe.PDFServices") as pdf_services,
+        mock.patch("pdf_remote_converter.providers.adobe.ServicePrincipalCredentials") as credentials,
+        mock.patch(
+            "pdf_remote_converter.providers.adobe.SdkException",
+            new=RuntimeError,
+        ),
+        mock.patch("pdf_remote_converter.providers.adobe.CreatePDFJob"),
+    ):
+        credentials.return_value = object()
+        pdf_instance = pdf_services.return_value
+        pdf_instance.upload.side_effect = RuntimeError("SDK exploded")
+
+        provider = _build_provider()
+
+        with pytest.raises(ConversionError, match="Adobe SDK failed"):
+            provider.convert(input_path, output_path)
+
+
+def test_adobe_convert_failure_os_error(tmp_path: Path) -> None:
+    """Ensure file access errors raise ConversionError."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    with (
+        mock.patch("pdf_remote_converter.providers.adobe.PDFServices") as pdf_services,
+        mock.patch("pdf_remote_converter.providers.adobe.ServicePrincipalCredentials") as credentials,
+        mock.patch("pdf_remote_converter.providers.adobe.CreatePDFJob"),
+    ):
+        credentials.return_value = object()
+        pdf_instance = pdf_services.return_value
+        pdf_instance.upload.side_effect = OSError("disk on fire")
+
+        provider = _build_provider()
+
+        with pytest.raises(ConversionError, match="file access error"):
+            provider.convert(input_path, output_path)
+
+
+def test_adobe_unsupported_media_type(tmp_path: Path) -> None:
+    """Ensure an unsupported input format raises InvalidFormatError."""
+    input_path = tmp_path / "sample.txt"
+    input_path.write_text("hello", encoding="utf-8")
+    output_path = tmp_path / "output.pdf"
+
+    with (
+        mock.patch("pdf_remote_converter.providers.adobe.PDFServices"),
+        mock.patch("pdf_remote_converter.providers.adobe.ServicePrincipalCredentials"),
+    ):
+        provider = _build_provider()
+
+        with pytest.raises(InvalidFormatError, match="not supported by Adobe"):
+            provider._perform_convert(input_path, output_path)
+
+
+def _build_provider() -> AdobeProvider:
+    # Test credentials - not real values
+    return AdobeProvider(client_id="test_client_id", client_secret="test_secret_value")  # noqa: S106

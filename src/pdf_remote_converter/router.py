@@ -26,36 +26,17 @@ PROVIDER_PREFERENCE = ["cloudconvert", "adobe", "apyhub", "google_drive", "zamza
 logger = logging.getLogger(__name__)
 
 
-def _compute_file_hash(file_path: Path) -> str:
-    """Compute SHA256 hash of a file for cache key."""
-    sha256_hash = hashlib.sha256()
-    sha256_hash.update(file_path.read_bytes())
-    return sha256_hash.hexdigest()
-
-
 def _get_cache_key(file_path: Path, provider: str) -> str:
     """Generate a cache key based on file hash and provider."""
     file_hash = _compute_file_hash(file_path)
     return f"{provider}:{file_hash}"
 
 
-def get_configured_providers(settings: ProviderSettings) -> list[ProviderBackend]:
-    """Return providers that have API keys configured."""
-    configured: list[ProviderBackend] = []
-    for name in PROVIDER_PREFERENCE:
-        if name == "adobe":
-            credentials = settings.get_adobe_credentials()
-            if credentials:
-                configured.append(get_provider(name)(*credentials))
-            continue
-        if name == "google_drive":
-            if settings.google_drive_credentials:
-                configured.append(get_provider(name)(settings.google_drive_credentials))
-            continue
-        api_key = settings.get_api_key(name)
-        if api_key:
-            configured.append(get_provider(name)(api_key))
-    return configured
+def _compute_file_hash(file_path: Path) -> str:
+    """Compute SHA256 hash of a file for cache key."""
+    sha256_hash = hashlib.sha256()
+    sha256_hash.update(file_path.read_bytes())
+    return sha256_hash.hexdigest()
 
 
 def select_provider(preferred: str | None, settings: ProviderSettings) -> ProviderBackend:
@@ -76,6 +57,25 @@ def select_provider(preferred: str | None, settings: ProviderSettings) -> Provid
         return provider
 
     return configured[0]
+
+
+def get_configured_providers(settings: ProviderSettings) -> list[ProviderBackend]:
+    """Return providers that have API keys configured."""
+    configured: list[ProviderBackend] = []
+    for name in PROVIDER_PREFERENCE:
+        if name == "adobe":
+            credentials = settings.get_adobe_credentials()
+            if credentials:
+                configured.append(get_provider(name)(*credentials))
+            continue
+        if name == "google_drive":
+            if settings.google_drive_credentials:
+                configured.append(get_provider(name)(settings.google_drive_credentials))
+            continue
+        api_key = settings.get_api_key(name)
+        if api_key:
+            configured.append(get_provider(name)(api_key))
+    return configured
 
 
 def convert_with_failover(

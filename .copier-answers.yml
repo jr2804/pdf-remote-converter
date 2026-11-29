@@ -1,0 +1,24 @@
+# Changes here will be overwritten by Copier
+_commit: 2026.11.11
+_src_path: https://codeberg.org/jr2804/copier-uv-plus.git
+project_title: PDF Remote Converter
+project_slug: pdf-remote-converter
+package_slug: pdf_remote_converter
+author: Jan.Reimes
+author_email: Jan.Reimes@head-acoustics.com
+description: Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier.
+repo_url: https://github.com/jr2804/pdf-remote-converter
+license: MIT
+python_version: 3.13
+layout: src
+enable_cli: True
+enable_docs: True
+include_github_actions: True
+release_versioning: calendar
+auto_setup_mise: False
+auto_sync_uv: skip
+include_format_tasks: True
+include_lint_tasks: True
+include_quality_tasks: True
+include_mcp_tasks: True
+feature_groups: codebase,docs,tracking

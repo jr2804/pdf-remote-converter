@@ -10,6 +10,7 @@ import pytest
 from pdf_remote_converter.exceptions import (
     AuthenticationError,
     ConversionError,
+    FileTooLargeError,
     ProviderUnavailableError,
     QuotaExceededError,
     RateLimitError,
@@ -18,13 +19,14 @@ from pdf_remote_converter.providers.cloudconvert import CloudConvertProvider
 from pdf_remote_converter.providers.zamzar import ZamzarProvider
 
 
-class DummyClient:
+class DummyClient(httpx.Client):
     """Simple fake client for testing."""
 
     def __init__(self, responses: list[httpx.Response]) -> None:
+        super().__init__()
         self._responses = list(responses)
 
-    def request(self, method: str, url: str, **kwargs: object) -> httpx.Response:
+    def request(self, method: str, url: str | httpx.URL, **kwargs: object) -> httpx.Response:
         if not self._responses:
             msg = f"Unexpected request: {method} {url}"
             raise AssertionError(msg)
@@ -101,7 +103,7 @@ def test_cloudconvert_missing_job_id_in_response(tmp_path: Path) -> None:
     response = httpx.Response(
         201,
         json={"data": {"tasks": []}},  # Missing 'id' field
-        extensions={"from_cache": False},
+        extensions={"caching": {"from_cache": False}},
     )
     client = DummyClient([response])
     provider = CloudConvertProvider(api_key="token", http_client=client)
@@ -126,7 +128,7 @@ def test_cloudconvert_missing_import_task(tmp_path: Path) -> None:
                 ],
             }
         },
-        extensions={"from_cache": False},
+        extensions={"caching": {"from_cache": False}},
     )
     client = DummyClient([response])
     provider = CloudConvertProvider(api_key="token", http_client=client)
@@ -154,7 +156,7 @@ def test_cloudconvert_missing_upload_form(tmp_path: Path) -> None:
                 ],
             }
         },
-        extensions={"from_cache": False},
+        extensions={"caching": {"from_cache": False}},
     )
     client = DummyClient([response])
     provider = CloudConvertProvider(api_key="token", http_client=client)
@@ -187,7 +189,7 @@ def test_cloudconvert_upload_failure(tmp_path: Path) -> None:
                 ],
             }
         },
-        extensions={"from_cache": False},
+        extensions={"caching": {"from_cache": False}},
     )
     upload_response = httpx.Response(400, json={"error": "Upload failed"})
 
@@ -222,7 +224,7 @@ def test_cloudconvert_job_error_status(tmp_path: Path) -> None:
                 ],
             }
         },
-        extensions={"from_cache": False},
+        extensions={"caching": {"from_cache": False}},
     )
     upload_response = httpx.Response(200)
     poll_response = httpx.Response(
@@ -267,7 +269,7 @@ def test_cloudconvert_missing_export_task(tmp_path: Path) -> None:
                 ],
             }
         },
-        extensions={"from_cache": False},
+        extensions={"caching": {"from_cache": False}},
     )
     upload_response = httpx.Response(200)
     poll_response = httpx.Response(
@@ -302,7 +304,7 @@ def test_zamzar_file_size_limit_exceeded(tmp_path: Path) -> None:
 
     provider = ZamzarProvider(api_key="test-key")
 
-    with pytest.raises(Exception):  # Should reject large file
+    with pytest.raises(FileTooLargeError, match="supports files up to"):
         provider.convert(input_path, output_path)
 
 

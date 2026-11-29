@@ -2,11 +2,11 @@
 title: Configuration
 ---
 
-# Configuration
+## Configuration
 
 PDF Remote Converter uses environment variables for configuration. Set these in your shell or a `.env` file.
 
-## Environment Variables
+### Environment Variables
 
 | Variable | Description | Default |
 |----------|-------------|---------|
@@ -22,7 +22,7 @@ PDF Remote Converter uses environment variables for configuration. Set these in 
 | `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN` | Minimum poll timeout (seconds). | `60` |
 | `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX` | Maximum poll timeout (seconds). | `600` |
 
-## Example `.env` File
+### Example `.env` File
 
 ```bash
 CLOUDCONVERT_API_KEY=your_cloudconvert_api_key
@@ -34,7 +34,7 @@ ZAMZAR_API_KEY=your_zamzar_api_key
 PDF_REMOTE_CONVERTER_API_KEY=fallback_api_key
 ```
 
-## Related
+### Related
 
 - [Quickstart](quickstart.md) - Basic usage examples.
 - [Supported Providers](providers.md) - Provider-specific configuration details.

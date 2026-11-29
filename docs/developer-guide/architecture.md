@@ -2,25 +2,25 @@
 title: Architecture
 ---
 
-# Architecture
+## Architecture
 
-## Overview
+### Overview
 
 PDF Remote Converter is structured as a Python CLI tool and library. It uses a provider-based architecture to support multiple cloud API backends with failover and HTTP caching.
 
-## Key Components
+### Key Components
 
 | Component | Purpose |
 |-----------|---------|
-| [`Converter`](/reference/api.md) | High-level facade for document conversion. |
-| [`Router`](/reference/api.md) | Provider selection and failover logic. |
-| [`ProviderBackend`](/reference/providers.md) | Protocol for provider implementations. |
-| [`Config`](/reference/api.md) | Pydantic settings for environment variables. |
+| [`Converter`](../reference/api.md) | High-level facade for document conversion. |
+| [`Router`](../reference/api.md) | Provider selection and failover logic. |
+| [`ProviderBackend`](../reference/providers.md) | Protocol for provider implementations. |
+| [`Config`](../reference/api.md) | Pydantic settings for environment variables. |
 | HTTP Client | Hishel-cached `httpx` client for API requests. |
 
-## Provider Architecture
+### Provider Architecture
 
-All providers implement the [`ProviderBackend`](/reference/providers.md) protocol:
+All providers implement the [`ProviderBackend`](../reference/providers.md) protocol:
 
 ```python
 class ProviderBackend(Protocol):
@@ -36,7 +36,7 @@ class ProviderBackend(Protocol):
         ...
 ```
 
-## Failover Logic
+### Failover Logic
 
 The `Router` selects providers based on:
 
@@ -50,7 +50,7 @@ Failover occurs on:
 - `RateLimitError`
 - `ProviderUnavailableError`
 
-## Related
+### Related
 
 - [Adding a New Provider](providers.md) - Extend the provider architecture.
 - [High-Level API](../reference/api.md) - API reference for `Converter` and `Config`.

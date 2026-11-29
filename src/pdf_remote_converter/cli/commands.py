@@ -3,12 +3,10 @@
 from __future__ import annotations
 
 import logging
+import sys
 from pathlib import Path
 
-import typer
-
 from pdf_remote_converter.cli import args
-from pdf_remote_converter.cli.app import app
 from pdf_remote_converter.config import ProviderSettings
 from pdf_remote_converter.logging import setup_logging
 from pdf_remote_converter.router import (
@@ -17,16 +15,20 @@ from pdf_remote_converter.router import (
     select_provider,
 )
 
-logger = logging.getLogger(__name__)
-
 # Application name for environment variables
 APP_NAME_UPPERCASE = "PDF_REMOTE_CONVERTER"
 
+logger = logging.getLogger(__name__)
 
-@app.command()
+
+# Convert command
+
+
 def convert(
     input_file: args.InputFile,
     output_file: args.OutputFile,
+    /,
+    *,
     provider: args.Provider = None,
     api_key: args.ApiKey = None,
     force: args.Force = False,
@@ -41,16 +43,16 @@ def convert(
     providers = get_configured_providers(settings)
 
     if not providers:
-        typer.echo("Error: No providers configured. Set at least one API key.", err=True)
-        raise typer.Exit(1)
+        print("Error: No providers configured. Set at least one API key.", file=sys.stderr)
+        raise SystemExit(1)
 
     if provider:
         try:
             selected = select_provider(provider, settings)
             providers = [selected]
         except Exception as exc:
-            typer.echo(f"Error: {exc}", err=True)
-            raise typer.Exit(1) from exc
+            print(f"Error: {exc}", file=sys.stderr)
+            raise SystemExit(1) from exc
 
     try:
         result = convert_with_failover(
@@ -61,9 +63,9 @@ def convert(
             min_timeout=settings.poll_timeout_min,
             max_timeout=settings.poll_timeout_max,
         )
-        typer.echo(f"Converted to {output_file} using {result.provider}")
+        print(f"Converted to {output_file} using {result.provider}")
         if result.from_cache:
-            typer.echo("(from cache)")
+            print("(from cache)")
     except Exception as exc:
-        typer.echo(f"Error: {exc}", err=True)
-        raise typer.Exit(1) from exc
+        print(f"Error: {exc}", file=sys.stderr)
+        raise SystemExit(1) from exc

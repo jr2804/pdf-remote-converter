@@ -2,6 +2,9 @@
 
 [environment]
 python-version = "3.13"
+# The test suite imports shared helpers from tests/conftest.py, so the tests
+# directory has to be importable for the type checker.
+extra-paths = ["tests"]
 
 [src]
 include = [

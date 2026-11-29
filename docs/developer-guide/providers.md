@@ -2,9 +2,9 @@
 title: Adding a New Provider
 ---
 
-# Adding a New Provider
+## Adding a New Provider
 
-## Step 1: Implement the `ProviderBackend` Protocol
+### Step 1: Implement the `ProviderBackend` Protocol
 
 Create a new file in `src/pdf_remote_converter/providers/` (e.g., `new_provider.py`):
 
@@ -36,7 +36,7 @@ class NewProvider(ProviderBackend):
         return True
 ```
 
-## Step 2: Register the Provider
+### Step 2: Register the Provider
 
 Add the provider to `src/pdf_remote_converter/providers/__init__.py`:
 
@@ -46,7 +46,7 @@ from .new_provider import NewProvider
 __all__ = ["CloudConvertProvider", "AdobeProvider", "ApyHubProvider", "GoogleDriveProvider", "ZamzarProvider", "NewProvider"]
 ```
 
-## Step 3: Add Configuration
+### Step 3: Add Configuration
 
 Update `src/pdf_remote_converter/config.py` to include the new provider's API key:
 
@@ -55,7 +55,7 @@ class Config(BaseSettings):
     new_provider_api_key: str | None = Field(None, env="NEW_PROVIDER_API_KEY")
 ```
 
-## Step 4: Update the Router
+### Step 4: Update the Router
 
 Modify `src/pdf_remote_converter/router.py` to include the new provider in the preference order:
 
@@ -67,7 +67,7 @@ def get_configured_providers(self) -> list[ProviderBackend]:
     return providers
 ```
 
-## Step 5: Test the Provider
+### Step 5: Test the Provider
 
 Add tests in `tests/test_new_provider.py`:
 
@@ -78,7 +78,7 @@ def test_new_provider_conversion():
     assert result.success
 ```
 
-## Related
+### Related
 
 - [Architecture](architecture.md) - Provider architecture overview.
 - [Provider Protocols](../reference/providers.md) - Protocol definition.

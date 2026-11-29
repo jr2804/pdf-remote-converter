@@ -16,13 +16,14 @@ from pdf_remote_converter.exceptions import (
 from pdf_remote_converter.providers.apyhub import ApyHubProvider
 
 
-class DummyClient:
+class DummyClient(httpx.Client):
     """Simple fake client for ApyHub provider tests."""
 
     def __init__(self, responses: list[httpx.Response]) -> None:
+        super().__init__()
         self._responses = list(responses)
 
-    def request(self, method: str, url: str, **kwargs: object) -> httpx.Response:
+    def request(self, method: str, url: str | httpx.URL, **kwargs: object) -> httpx.Response:
         if not self._responses:
             msg = f"Unexpected request: {method} {url}"
             raise AssertionError(msg)
@@ -57,7 +58,7 @@ def test_apyhub_convert_docx_success(tmp_path: Path) -> None:
     response = httpx.Response(
         200,
         content=b"%PDF-1.4-fake-content",
-        extensions={"from_cache": True},
+        extensions={"caching": {"from_cache": True}},
         request=httpx.Request("POST", "https://api.apyhub.com/convert/word-file/pdf-file"),
     )
     client = DummyClient([response])

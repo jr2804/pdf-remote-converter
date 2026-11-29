@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from hishel.httpx import SyncCacheClient
 
 from pdf_remote_converter.exceptions import (
     AuthenticationError,
@@ -17,7 +16,7 @@ from pdf_remote_converter.exceptions import (
     QuotaExceededError,
     RateLimitError,
 )
-from pdf_remote_converter.http import create_cached_client
+from pdf_remote_converter.http import create_cached_client, is_from_cache
 from pdf_remote_converter.providers.base import AbstractProvider
 from pdf_remote_converter.providers.models import ConversionResult
 
@@ -28,7 +27,7 @@ class ZamzarProvider(AbstractProvider):
     BASE_URL = "https://api.zamzar.com/v1"
     MAX_FILE_SIZE = 1 * 1024 * 1024  # 1MB free tier limit
 
-    def __init__(self, api_key: str, http_client: SyncCacheClient | None = None, *, poll_timeout: int = 120) -> None:
+    def __init__(self, api_key: str, http_client: httpx.Client | None = None, *, poll_timeout: int = 120) -> None:
         """Initialize Zamzar provider with API key and HTTP client."""
         self.api_key = api_key
         self.http_client = http_client or create_cached_client()
@@ -71,7 +70,7 @@ class ZamzarProvider(AbstractProvider):
         return ConversionResult(
             output_path=output_path,
             provider=self.name,
-            from_cache=bool(job_response.extensions.get("from_cache")),
+            from_cache=is_from_cache(job_response),
             credits_used=1,
         )
 

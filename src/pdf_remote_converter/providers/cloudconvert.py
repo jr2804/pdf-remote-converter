@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from hishel.httpx import SyncCacheClient
 
 from pdf_remote_converter.exceptions import (
     AuthenticationError,
@@ -15,7 +14,7 @@ from pdf_remote_converter.exceptions import (
     QuotaExceededError,
     RateLimitError,
 )
-from pdf_remote_converter.http import create_cached_client
+from pdf_remote_converter.http import create_cached_client, is_from_cache
 from pdf_remote_converter.providers.base import AbstractProvider
 from pdf_remote_converter.providers.models import ConversionResult
 
@@ -26,7 +25,7 @@ class CloudConvertProvider(AbstractProvider):
     BASE_URL = "https://api.cloudconvert.com"
     SYNC_URL = "https://sync.api.cloudconvert.com"
 
-    def __init__(self, api_key: str, http_client: SyncCacheClient | None = None, *, poll_timeout: int = 120) -> None:
+    def __init__(self, api_key: str, http_client: httpx.Client | None = None, *, poll_timeout: int = 120) -> None:
         """Initialize CloudConvert provider with API key and HTTP client."""
         self.api_key = api_key
         self.http_client = http_client or create_cached_client()
@@ -85,7 +84,7 @@ class CloudConvertProvider(AbstractProvider):
         download_response.raise_for_status()
         output_path.write_bytes(download_response.content)
 
-        from_cache = bool(create_response.extensions.get("from_cache"))
+        from_cache = is_from_cache(create_response)
         return ConversionResult(
             output_path=output_path,
             provider=self.name,

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import httpx
 from adobe.pdfservices.operation.auth.service_principal_credentials import (
     ServicePrincipalCredentials,
 )
@@ -18,7 +19,6 @@ from adobe.pdfservices.operation.pdfjobs.jobs.create_pdf_job import CreatePDFJob
 from adobe.pdfservices.operation.pdfjobs.result.create_pdf_result import (
     CreatePDFResult as CreatePDFJobResult,
 )
-from hishel.httpx import SyncCacheClient
 
 from pdf_remote_converter.exceptions import (
     AuthenticationError,
@@ -40,7 +40,7 @@ class AdobeProvider(AbstractProvider):
         self,
         client_id: str,
         client_secret: str,
-        http_client: SyncCacheClient | None = None,
+        http_client: httpx.Client | None = None,
         *,
         poll_timeout: int = 120,
     ) -> None:

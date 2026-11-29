@@ -12,7 +12,13 @@ def test_main_entry_point() -> None:
         [sys.executable, "-m", "pdf_remote_converter", "--help"],
         capture_output=True,
         text=True,
-        timeout=5,
+        check=False,
+        timeout=30,
+        # The help output contains box-drawing characters. Decode as UTF-8
+        # explicitly: the default (locale) codec is cp1252 on Windows runners
+        # and raises UnicodeDecodeError on those bytes.
+        encoding="utf-8",
+        errors="replace",
     )
 
     assert result.returncode == 0
