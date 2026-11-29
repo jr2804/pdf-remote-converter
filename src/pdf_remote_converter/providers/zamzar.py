@@ -8,7 +8,6 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from hishel.httpx import SyncCacheClient
 
 from pdf_remote_converter.exceptions import (
     AuthenticationError,
@@ -28,7 +27,7 @@ class ZamzarProvider(AbstractProvider):
     BASE_URL = "https://api.zamzar.com/v1"
     MAX_FILE_SIZE = 1 * 1024 * 1024  # 1MB free tier limit
 
-    def __init__(self, api_key: str, http_client: SyncCacheClient | None = None, *, poll_timeout: int = 120) -> None:
+    def __init__(self, api_key: str, http_client: httpx.Client | None = None, *, poll_timeout: int = 120) -> None:
         """Initialize Zamzar provider with API key and HTTP client."""
         self.api_key = api_key
         self.http_client = http_client or create_cached_client()

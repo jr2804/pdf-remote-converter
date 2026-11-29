@@ -1,0 +1,109 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Append [skip release] to the last commit message to skip this workflow
+# (including the forge mirror, which catches up on the next ordinary push).
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  version:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip release]')
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      new: ${{ steps.tag.outputs.new }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.3.3
+      - id: tag
+        run: |
+          tag="v$(uv version --short)"
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  release:
+    needs: version
+    if: (github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip release]')) && needs.version.outputs.new == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.3.3
+      - run: uv build
+      - name: Draft release notes with LLM
+        id: notes
+        continue-on-error: true
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          LLM_API_BASE: ${{ vars.LLM_API_BASE }}
+          LLM_MODEL: ${{ vars.LLM_MODEL }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: python3 scripts/release_notes.py --tag "$TAG" --output release-notes.md
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag }}
+        run: |
+          if [ -s release-notes.md ]; then
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "$TAG" --notes-file release-notes.md
+          else
+            echo "LLM release notes unavailable, falling back to GitHub-generated notes"
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" --title "$TAG" --generate-notes
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  pypi:
+    needs: [version, release]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/pdf-remote-converter/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  mirror:
+    needs: [version, release]
+    if: always() && (github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '[skip release]')) && needs.version.result != 'failure' && needs.release.result != 'failure'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Push main and tags to forge.3gpp.org
+        env:
+          FORGE_MIRROR_TOKEN: ${{ secrets.FORGE_MIRROR_TOKEN }}
+        run: |
+          git remote add forge "https://oauth2:${FORGE_MIRROR_TOKEN}@forge.3gpp.org/rep/reimes/pdf-remote-converter.git"
+          git push forge "HEAD:refs/heads/main"
+          existing="$(git ls-remote --tags forge | sed -n 's#.*refs/tags/\([^^]*\)$#\1#p' | sort -u)"
+          for tag in $(git tag --list); do
+            grep -qx "${tag}" <<< "${existing}" || git push forge "refs/tags/${tag}:refs/tags/${tag}"
+          done

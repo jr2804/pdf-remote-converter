@@ -14,27 +14,6 @@ from pdf_remote_converter.estimator import (
 )
 
 # ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
-
-def _create_docx(
-    path: Path,
-    *,
-    paragraphs: int = 0,
-    tables: int = 0,
-) -> Path:
-    """Create a minimal .docx file with known structure."""
-    doc = Document()
-    for _ in range(paragraphs):
-        doc.add_paragraph("Hello world")
-    for _ in range(tables):
-        doc.add_table(rows=2, cols=2)
-    doc.save(str(path))
-    return path
-
-
-# ---------------------------------------------------------------------------
 # _score_to_timeout
 # ---------------------------------------------------------------------------
 
@@ -198,3 +177,24 @@ def test_case_insensitive_extension(tmp_path: Path) -> None:
     docx_path = _create_docx(tmp_path / "test.DOCX", paragraphs=1)
     result = estimate_timeout(docx_path, min_timeout=30, max_timeout=300)
     assert result == 30
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+def _create_docx(
+    path: Path,
+    *,
+    paragraphs: int = 0,
+    tables: int = 0,
+) -> Path:
+    """Create a minimal .docx file with known structure."""
+    doc = Document()
+    for _ in range(paragraphs):
+        doc.add_paragraph("Hello world")
+    for _ in range(tables):
+        doc.add_table(rows=2, cols=2)
+    doc.save(str(path))
+    return path

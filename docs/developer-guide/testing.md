@@ -6,17 +6,21 @@ title: Testing
 
 ## Test Guidelines
 
-- **Coverage**: 100% test coverage is required (`fail_under = 100` in `pytest-cov`).
+- **Coverage**: 100% test coverage is required (`fail_under = 100` in `[tool.coverage.report]` in `pyproject.toml`).
 - **Framework**: Use `pytest`.
 - **Fixtures**: Leverage `tests/conftest.py` for common fixtures.
 - **Mocking**: Use `pytest.Monkeypatch` for environment variables and `pytest.LogCaptureFixture` for logs.
 
 ## Running Tests
 
+The project runs its tasks through [mise](https://mise.jdx.dev/): `mise test` is
+`pytest` with coverage, `mise all` runs the full quality gate.
+
 ### Run All Tests
 
 ```bash
-uv run pytest tests/ -v
+mise test
+# or: uv run pytest tests/ -v
 ```
 
 ### Run a Single Test File

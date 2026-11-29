@@ -1,13 +1,11 @@
 [tasks.lint]
-description = "Run linter (ty type checker + ruff + codespell)"
+description = "Run linter (ruff)"
+run = 'ruff check src/ tests/ --fix --unsafe-fixes'
 
-run = [
-	"echo 🚀 Running ruff linter",
-	'uv run ruff check src tests --fix --unsafe-fixes',
-	"echo 🚀 Running type checker ty",
-	'uv run ty check src tests',
-]
+[tasks.typecheck]
+description = "Run type checker (ty)"
+run = 'ty check src/ tests/'
 
 [tasks.spell]
-description = "Run codespell spell checker"
-run = ["echo 🚀 Running codespell", "uv run codespell ."]
+description = "Run spell checker (codespell)"
+run = "codespell src/ tests/ scripts/ docs/ README.md .github/"

@@ -1,49 +1,55 @@
-"""Typer CLI app for PDF Remote Converter."""
+"""Cyclopts CLI app for PDF Remote Converter."""
 
 from __future__ import annotations
 
 from importlib.metadata import version
 
-import typer
+from cyclopts import App
+from cyclopts.completion import ShellDetectionError, detect_shell
+
+from pdf_remote_converter.cli import commands
 
 
 # Version management
 def _get_version() -> str:
     """Get application version from package metadata."""
     try:
-        return version("pdf_remote_converter")
+        return version("pdf-remote-converter")
     except Exception:
         return "0.0.0"  # Fallback for development mode
 
 
-app = typer.Typer(
-    name="pdf_remote_converter",
+app = App(
+    name="pdf-remote-converter",
     help="Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier.",
-    add_completion=True,
-    no_args_is_help=True,
+    version=_get_version,
+    version_flags=["--version", "-v"],
 )
 
+# Register commands. Commands are plain functions in commands.py — no
+# @app.command decorators there, no import of `app`: this avoids the
+# circular import (commands.py <-> app.py) and keeps pyreorder from
+# re-sorting this file into a broken state.
+app.command(commands.convert)
 
-@app.callback(invoke_without_command=True)
-def _callback(
-    version: bool = typer.Option(
-        False,
-        "--version",
-        "-v",
-        help="Show version and exit",
-        is_eager=True,
-    ),
-) -> None:
-    """Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier."""
-    if version:
-        typer.echo(_get_version())
-        raise typer.Exit()
+
+# Enable `pdf-remote-converter --install-completion`.
+app.register_install_completion_command()
+
+
+def show_completion() -> None:
+    """Show completion for the current shell, to copy it or customize the installation."""
+    try:
+        shell = detect_shell()
+    except ShellDetectionError:
+        shell = "bash"
+    print(app.generate_completion(shell=shell))
+
+
+# Enable `pdf-remote-converter --show-completion`.
+app.command(show_completion, name="--show-completion")
 
 
 def main() -> None:
     """Entry point for the CLI application."""
     app()
-
-
-# Import commands to register them with app
-from pdf_remote_converter.cli import commands  # noqa: E402, F401

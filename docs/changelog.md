@@ -6,14 +6,31 @@ title: Changelog
 
 All notable changes to this project will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+This project uses **Calendar Versioning** (`YYYY.MM.DD`): releases are cut
+automatically from `main`, and the Git tag is `v<YYYY.MM.DD>`.
 
 ## [Unreleased]
 
 ### Added
 
-- Initial release of PDF Remote Converter.
-- Support for CloudConvert, Adobe PDF Services, ApyHub, Google Drive, and Zamzar.
-- Automatic failover and HTTP caching.
-- CLI and library interfaces.
+- ApyHub provider: synchronous Word/Spreadsheet/Presentation to PDF conversion via three dedicated endpoints
+- Adaptive timeout estimation based on document complexity (paragraphs, tables, images) for .docx files
+- `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN` and `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX` environment variables for configurable timeout range
+- `APYHUB_API_KEY` environment variable for ApyHub authentication
+- Initial project structure from [copier-uv-plus](https://codeberg.org/jr2804/copier-uv-plus)
+
+### Changed
+
+- Provider preference order is now: CloudConvert → Adobe → ApyHub → Zamzar
+- Generic fallback API key (`PDF_REMOTE_CONVERTER_API_KEY`) now applies to CloudConvert, ApyHub, and Zamzar
+- The CLI framework was migrated from Typer to [Cyclopts](https://cyclopts.readthedocs.io/); the observable command-line contract is unchanged
+- The project was adopted onto the `copier-uv-plus` template (mise tasks, Ruff, ty, Zensical, rumdl, pyreorder, Copier)
+- The GitHub repository is now the primary remote; the 3GPP Forge repository is a read-only mirror
+- Releases are published to PyPI via trusted publishing and mirrored to the 3GPP Forge
+- Versioning switched from Git-tag-derived to static CalVer (`YYYY.MM.DD`)
+
+### Removed
+
+- Legacy `PDF_REMOTE_CONVERTER_POLL_TIMEOUT` environment variable (replaced by `POLL_TIMEOUT_MIN`/`POLL_TIMEOUT_MAX`)
+- The `typer` dependency (replaced by `cyclopts`)

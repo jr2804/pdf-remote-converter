@@ -1,36 +1,8 @@
-
-[tools]
-"github:yoanbernabeu/grepai" = "latest"
-"github:AlmogBaku/debug-skill" = "latest"
-"github:rtk-ai/rtk" = "latest"
-"github:djinn-soul/CytoScnPy" = "latest"
-
 [tasks.add-mcp-servers]
-description = "Register MCP servers with AI assistants"
+description = "Install dev-feature tools and register MCP servers (driven by data/dev-features.csv)"
 depends = ["dev"]
 usage = '''
 arg "<ai_agent>" help="AI assistant: claude, gemini, copilot, opencode, ... (see https://github.com/neondatabase/add-mcp)"
 '''
-#shell = "bash"
-run = [
-	"cls",
-	'bun x add-mcp -n grepai "grepai mcp-server" -y -a {{usage.ai_agent}}',
-	'bun x add-mcp -n cytoscnpy-mcp "cytoscnpy mcp-server" -y -a {{usage.ai_agent}}',
-]
+run = "uv run .config/mise/scripts/install_dev_features.py add-mcp-servers {{usage.ai_agent}}"
 
-
-[tasks.add-skills]
-description = "Install agent skills for AI assistants"
-depends = ["dev"]
-run = [
-	"bun x skills add yoanbernabeu/grepai-skills -a universal -y",
-	"bun x skills add AlmogBaku/debug-skill -a universal -y",
-	"bun x skills add https://github.com/FlorianBruniaux/claude-code-ultimate-guide/tree/main/examples -s rtk-optimizer -a universal -y",
-	"bun x skills add https://github.com/sickn33/antigravity-awesome-skills -s python-pro -s python-packaging -s python-testing-patterns -a universal -y",
-	"bun x skills add https://github.com/nicobailon/visual-explainer -a universal -y",
-	"bun x skills add https://github.com/alinaqi/claude-bootstrap -s code-deduplication -a universal -y",
-	"bun x skills add https://github.com/hardikpandya/stop-slop -a universal -y",
-	"bun x skills add https://github.com/s2005/uv-skill -a universal -y",
-	"bun x skills add https://github.com/netresearch/agent-rules-skill -a universal -y",
-	"bun x skills add jr2804/prompts -a universal -y -s python-ultimate",
-]

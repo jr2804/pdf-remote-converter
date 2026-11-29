@@ -10,7 +10,7 @@ Contributions are welcome! Here's how you can help.
 
 ```bash
 # Clone the repository
-git clone https://github.com/Jan.Reimes/pdf-remote-converter.git
+git clone https://github.com/jr2804/pdf-remote-converter.git
 cd pdf-remote-converter
 
 # Install dependencies

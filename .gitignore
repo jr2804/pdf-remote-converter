@@ -5,6 +5,29 @@ build/
 dist/
 wheels/
 *.egg-info
+.coverage
+coverage.xml
+htmlcov/
+
+# Documentation build output (zensical / mkdocs)
+site/
+
+# Rust build artifacts (maturin/other native builds)
+target/
+
+# Native extension binaries
+*.so
+*.dll
+*.pyd
+*.dylib
+
+# Windows artifacts
+*.exe
+*.pdb
+nul
+
+# Logs
+*.log
 
 # Virtual environments
 .venv
@@ -22,15 +45,35 @@ uv.lock
 /tmp
 /temp
 
-# Copier answers (regenerated on update)
-.copier-answers.yml
-.vscode/mcp.json
-opencode.json
-.coverage
+# Copier answers — tracked on purpose: `copier update` needs them locally and
+# for every collaborator. Copier owns the file; never edit it by hand.
+!.copier-answers.yml
 
-# Skills directory
-/.agents/skills
+
+# Skills lock file
 skills-lock.json
 
-# GrepAI config directory
-/.grepai
+# Local tool / MCP / coding assistant directories
+.repowise/
+.grepai/
+.mcp.json
+opencode.json
+opencode.jsonc
+mcporter.json
+
+.pi/
+.codex/
+.claude/
+.vscode/
+.opencode/
+
+# .agents/ DOX files — track .md and history/, ignore everything else tools may drop
+/.agents/*
+!/.agents/*.md
+!/.agents/history/
+!/.agents/history/**
+# Implementation plans — mutable working artifacts, never committed
+/.agents/plans/
+
+# Local mise tool pins (for example node/bun) and dev-feature tools
+mise.local.toml

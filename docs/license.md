@@ -1,10 +1,10 @@
 ---
 title: License
+hide:
+- feedback
 ---
 
 # License
-
-This project is licensed under the **MIT License**.
 
 ```
 --8<-- "LICENSE"

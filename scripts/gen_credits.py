@@ -3,15 +3,11 @@
 
 from __future__ import annotations
 
-import sys
+import re
+import tomllib
 from pathlib import Path
 
-if sys.version_info >= (3, 11):
-    import tomllib
-else:
-    import tomli as tomllib
-
-ROOT = Path(__file__).parent.parent
+ROOT = Path(__file__).resolve().parent.parent if "__file__" in globals() else Path.cwd()
 
 
 def load_credits() -> str:
@@ -20,15 +16,36 @@ def load_credits() -> str:
     with pyproject.open("rb") as f:
         data = tomllib.load(f)
 
-    deps = data.get("dependency-groups", {}).get("dev", [])
-    lines = ["# Credits", "", "The following packages are used to generate this documentation:", ""]
+    project = data.get("project", {})
+    dev_group = data.get("dependency-groups", {}).get("dev", [])
+
+    lines = [
+        "# Credits",
+        "",
+        "This project relies on the contributions of many open-source packages.",
+        "",
+        *_format_group("Runtime dependencies", project.get("dependencies", [])),
+        *_format_group("Development dependencies", dev_group),
+    ]
+    return "\n".join(lines).rstrip()
+
+
+def _format_group(title: str, deps: list[object]) -> list[str]:
+    """Render one dependency group as a Markdown list."""
+    lines = [f"## {title}", ""]
     for dep in deps:
         if isinstance(dep, str) and not dep.startswith(("-", "#")):
-            pkg_name = dep.split("[")[0].split(">=")[0].strip()
-            lines.append(f"- [{pkg_name}](https://pypi.org/project/{pkg_name}/)")
+            pkg = _package_name(dep)
+            lines.append(f"- [{pkg}](https://pypi.org/project/{pkg}/)")
+    lines.append("")
+    return lines
 
-    return "\n".join(lines)
+
+def _package_name(dep: str) -> str:
+    """Extract the bare PyPI package name from a dependency specifier."""
+    match = re.match(r"^[A-Za-z0-9._-]+", dep.strip())
+    return match.group(0) if match else dep.strip()
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" or "__file__" not in globals():
     print(load_credits())

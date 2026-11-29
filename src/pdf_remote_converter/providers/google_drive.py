@@ -14,7 +14,6 @@ from typing import Any
 import httpx
 from google.auth.transport.requests import Request as GoogleRequest
 from google.oauth2 import service_account
-from hishel.httpx import SyncCacheClient
 
 from pdf_remote_converter.exceptions import (
     AuthenticationError,
@@ -24,8 +23,6 @@ from pdf_remote_converter.exceptions import (
 from pdf_remote_converter.http import create_cached_client
 from pdf_remote_converter.providers.base import AbstractProvider
 from pdf_remote_converter.providers.models import ConversionResult
-
-logger = logging.getLogger(__name__)
 
 # Maps file extension → Google Drive import MIME type
 IMPORT_MIME_TYPES: dict[str, str] = {
@@ -42,6 +39,8 @@ EXPORT_MIME_TYPE = "application/pdf"
 # Google Drive API scopes — only need write + read for conversion
 SCOPES = ["https://www.googleapis.com/auth/drive.file"]
 
+logger = logging.getLogger(__name__)
+
 
 class GoogleDriveProvider(AbstractProvider):
     """Google Drive file conversion via upload-export-delete flow.
@@ -57,7 +56,7 @@ class GoogleDriveProvider(AbstractProvider):
     def __init__(
         self,
         credentials_path: Path,
-        http_client: SyncCacheClient | None = None,
+        http_client: httpx.Client | None = None,
         *,
         poll_timeout: int = 120,
     ) -> None:
@@ -76,29 +75,6 @@ class GoogleDriveProvider(AbstractProvider):
         self.name = "google_drive"
         self.poll_timeout = poll_timeout
         self._credentials = self._load_credentials(credentials_path)
-
-    @staticmethod
-    def _load_credentials(credentials_path: Path) -> service_account.Credentials:
-        """Load and validate service account credentials from a JSON key file."""
-        if not credentials_path.exists():
-            msg = f"Google Drive credentials file not found: {credentials_path}"
-            raise AuthenticationError(msg)
-
-        try:
-            raw = json.loads(credentials_path.read_text(encoding="utf-8"))
-        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
-            msg = f"Google Drive credentials file is not valid JSON: {credentials_path}"
-            raise AuthenticationError(msg) from exc
-
-        if "client_email" not in raw or "private_key" not in raw:
-            msg = f"Google Drive credentials file missing required fields: {credentials_path}"
-            raise AuthenticationError(msg)
-
-        try:
-            return service_account.Credentials.from_service_account_info(raw, scopes=SCOPES)
-        except Exception as exc:
-            msg = f"Failed to load Google Drive service account credentials: {exc}"
-            raise AuthenticationError(msg) from exc
 
     def is_healthy(self) -> bool:
         """Return True when credentials are loaded and valid."""
@@ -212,6 +188,29 @@ class GoogleDriveProvider(AbstractProvider):
 
         message = self._error_message(response)
         raise ConversionError(message)
+
+    @staticmethod
+    def _load_credentials(credentials_path: Path) -> service_account.Credentials:
+        """Load and validate service account credentials from a JSON key file."""
+        if not credentials_path.exists():
+            msg = f"Google Drive credentials file not found: {credentials_path}"
+            raise AuthenticationError(msg)
+
+        try:
+            raw = json.loads(credentials_path.read_text(encoding="utf-8"))
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            msg = f"Google Drive credentials file is not valid JSON: {credentials_path}"
+            raise AuthenticationError(msg) from exc
+
+        if "client_email" not in raw or "private_key" not in raw:
+            msg = f"Google Drive credentials file missing required fields: {credentials_path}"
+            raise AuthenticationError(msg)
+
+        try:
+            return service_account.Credentials.from_service_account_info(raw, scopes=SCOPES)
+        except Exception as exc:
+            msg = f"Failed to load Google Drive service account credentials: {exc}"
+            raise AuthenticationError(msg) from exc
 
     @staticmethod
     def _error_message(response: httpx.Response) -> str:

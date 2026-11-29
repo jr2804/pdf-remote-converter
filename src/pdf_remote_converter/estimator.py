@@ -11,13 +11,13 @@ from pathlib import Path
 
 from docx import Document
 
-logger = logging.getLogger(__name__)
-
 # Complexity score thresholds for linear interpolation.
 # A score at or below LOW_THRESHOLD maps to min_timeout.
 # A score at or above HIGH_THRESHOLD maps to max_timeout.
 _LOW_SCORE_THRESHOLD = 10.0
 _HIGH_SCORE_THRESHOLD = 500.0
+
+logger = logging.getLogger(__name__)
 
 
 def estimate_timeout(

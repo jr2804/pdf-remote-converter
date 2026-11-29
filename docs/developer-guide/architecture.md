@@ -12,15 +12,15 @@ PDF Remote Converter is structured as a Python CLI tool and library. It uses a p
 
 | Component | Purpose |
 |-----------|---------|
-| [`Converter`](/reference/api.md) | High-level facade for document conversion. |
-| [`Router`](/reference/api.md) | Provider selection and failover logic. |
-| [`ProviderBackend`](/reference/providers.md) | Protocol for provider implementations. |
-| [`Config`](/reference/api.md) | Pydantic settings for environment variables. |
+| [`Converter`](../reference/api.md) | High-level facade for document conversion. |
+| [`Router`](../reference/api.md) | Provider selection and failover logic. |
+| [`ProviderBackend`](../reference/providers.md) | Protocol for provider implementations. |
+| [`Config`](../reference/api.md) | Pydantic settings for environment variables. |
 | HTTP Client | Hishel-cached `httpx` client for API requests. |
 
 ## Provider Architecture
 
-All providers implement the [`ProviderBackend`](/reference/providers.md) protocol:
+All providers implement the [`ProviderBackend`](../reference/providers.md) protocol:
 
 ```python
 class ProviderBackend(Protocol):

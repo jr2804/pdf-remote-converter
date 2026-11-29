@@ -2,29 +2,26 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 from typing import Never
 
 import pytest
-from conftest import MockProvider
-from typer.testing import CliRunner
+from conftest import CliResult, MockProvider
 
-from pdf_remote_converter.cli.app import app
 from pdf_remote_converter.config import ProviderSettings
-from pdf_remote_converter.exceptions import AuthenticationError
+from pdf_remote_converter.exceptions import AuthenticationError, ProviderNotConfiguredError
 from pdf_remote_converter.providers.base import ProviderBackend
 from pdf_remote_converter.providers.models import ConversionResult
 
-runner = CliRunner()
 
-
-def test_cli_convert_success(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None:
+def test_cli_convert_success(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cli: Callable[..., CliResult]) -> None:
     """Test successful CLI conversion with configured provider."""
     input_file = tmp_path / "sample.docx"
     input_file.write_text("test content", encoding="utf-8")
     output_file = tmp_path / "output.pdf"
 
-    def mock_get_configured(settings: ProviderSettings) -> list[ProviderBackend]:
+    def mock_get_configured(settings: ProviderSettings) -> list[MockProvider]:
         return [MockProvider()]
 
     def mock_convert_with_failover(
@@ -52,7 +49,7 @@ def test_cli_convert_success(tmp_path: Path, monkeypatch: pytest.Monkeypatch) ->
         mock_convert_with_failover,
     )
 
-    result = runner.invoke(app, ["convert", str(input_file), str(output_file)])
+    result = cli("convert", str(input_file), str(output_file))
 
     assert result.exit_code == 0
     assert "Converted to" in result.stdout
@@ -60,7 +57,7 @@ def test_cli_convert_success(tmp_path: Path, monkeypatch: pytest.Monkeypatch) ->
     assert output_file.exists()
 
 
-def test_cli_no_provider_configured(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None:
+def test_cli_no_provider_configured(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cli: Callable[..., CliResult]) -> None:
     """Test CLI error when no providers are configured."""
     input_file = tmp_path / "sample.docx"
     input_file.write_text("test", encoding="utf-8")
@@ -72,7 +69,7 @@ def test_cli_no_provider_configured(tmp_path: Path, monkeypatch: pytest.Monkeypa
     monkeypatch.delenv("ZAMZAR_API_KEY", raising=False)
     monkeypatch.delenv("PDF_REMOTE_CONVERTER_API_KEY", raising=False)
 
-    result = runner.invoke(app, ["convert", str(input_file), str(output_file)])
+    result = cli("convert", str(input_file), str(output_file))
 
     assert result.exit_code == 1
     # Error output goes to stderr
@@ -80,13 +77,13 @@ def test_cli_no_provider_configured(tmp_path: Path, monkeypatch: pytest.Monkeypa
     assert "Error" in output
 
 
-def test_cli_provider_auth_error(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None:
+def test_cli_provider_auth_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cli: Callable[..., CliResult]) -> None:
     """Test CLI error handling for authentication failures."""
     input_file = tmp_path / "sample.docx"
     input_file.write_text("test", encoding="utf-8")
     output_file = tmp_path / "output.pdf"
 
-    def mock_get_configured(settings: ProviderSettings) -> list[ProviderBackend]:
+    def mock_get_configured(settings: ProviderSettings) -> list[MockProvider]:
         return [MockProvider()]
 
     def mock_convert_fail(
@@ -108,7 +105,7 @@ def test_cli_provider_auth_error(tmp_path: Path, monkeypatch: pytest.Monkeypatch
         mock_convert_fail,
     )
 
-    result = runner.invoke(app, ["convert", str(input_file), str(output_file)])
+    result = cli("convert", str(input_file), str(output_file))
 
     assert result.exit_code == 1
     # Error output goes to stderr
@@ -116,13 +113,13 @@ def test_cli_provider_auth_error(tmp_path: Path, monkeypatch: pytest.Monkeypatch
     assert "Error" in output
 
 
-def test_cli_cache_hit(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None:
+def test_cli_cache_hit(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cli: Callable[..., CliResult]) -> None:
     """Test CLI reports cache hit when applicable."""
     input_file = tmp_path / "sample.docx"
     input_file.write_text("cached content", encoding="utf-8")
     output_file = tmp_path / "output.pdf"
 
-    def mock_get_configured(settings: ProviderSettings) -> list[ProviderBackend]:
+    def mock_get_configured(settings: ProviderSettings) -> list[MockProvider]:
         return [MockProvider()]
 
     def mock_convert_cached(
@@ -150,13 +147,13 @@ def test_cli_cache_hit(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None:
         mock_convert_cached,
     )
 
-    result = runner.invoke(app, ["convert", str(input_file), str(output_file)])
+    result = cli("convert", str(input_file), str(output_file))
 
     assert result.exit_code == 0
     assert "from cache" in result.stdout
 
 
-def test_cli_verbose_logging(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None:
+def test_cli_verbose_logging(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cli: Callable[..., CliResult]) -> None:
     """Test CLI --verbose flag enables debug logging."""
     input_file = tmp_path / "sample.docx"
     input_file.write_text("test", encoding="utf-8")
@@ -168,7 +165,7 @@ def test_cli_verbose_logging(tmp_path: Path, monkeypatch: pytest.Monkeypatch) ->
         nonlocal verbose_called
         verbose_called = verbose
 
-    def mock_get_configured(settings: ProviderSettings) -> list[ProviderBackend]:
+    def mock_get_configured(settings: ProviderSettings) -> list[MockProvider]:
         return [MockProvider()]
 
     def mock_convert_with_failover(
@@ -200,16 +197,13 @@ def test_cli_verbose_logging(tmp_path: Path, monkeypatch: pytest.Monkeypatch) ->
         mock_convert_with_failover,
     )
 
-    result = runner.invoke(
-        app,
-        ["convert", "--verbose", str(input_file), str(output_file)],
-    )
+    result = cli("convert", "--verbose", str(input_file), str(output_file))
 
     assert result.exit_code == 0
     assert verbose_called is True
 
 
-def test_cli_force_flag(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None:
+def test_cli_force_flag(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cli: Callable[..., CliResult]) -> None:
     """Test CLI --force flag bypasses cache."""
     input_file = tmp_path / "sample.docx"
     input_file.write_text("test", encoding="utf-8")
@@ -217,7 +211,7 @@ def test_cli_force_flag(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None
 
     force_flag_received = False
 
-    def mock_get_configured(settings: ProviderSettings) -> list[ProviderBackend]:
+    def mock_get_configured(settings: ProviderSettings) -> list[MockProvider]:
         return [MockProvider()]
 
     def mock_convert_with_failover(
@@ -247,16 +241,13 @@ def test_cli_force_flag(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None
         mock_convert_with_failover,
     )
 
-    result = runner.invoke(
-        app,
-        ["convert", "--force", str(input_file), str(output_file)],
-    )
+    result = cli("convert", "--force", str(input_file), str(output_file))
 
     assert result.exit_code == 0
     assert force_flag_received is True
 
 
-def test_cli_explicit_provider(tmp_path: Path, monkeypatch: pytest.Monkeypatch) -> None:
+def test_cli_explicit_provider(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cli: Callable[..., CliResult]) -> None:
     """Test CLI --provider flag selects specific provider."""
     input_file = tmp_path / "sample.docx"
     input_file.write_text("test", encoding="utf-8")
@@ -264,7 +255,7 @@ def test_cli_explicit_provider(tmp_path: Path, monkeypatch: pytest.Monkeypatch) 
 
     selected_provider: str | None = None
 
-    def mock_get_configured(settings: ProviderSettings) -> list[ProviderBackend]:
+    def mock_get_configured(settings: ProviderSettings) -> list[MockProvider]:
         return [MockProvider(name="cloudconvert"), MockProvider(name="adobe")]
 
     def mock_select_provider(preferred: str | None, settings: ProviderSettings) -> ProviderBackend:
@@ -303,26 +294,96 @@ def test_cli_explicit_provider(tmp_path: Path, monkeypatch: pytest.Monkeypatch) 
         mock_convert_with_failover,
     )
 
-    result = runner.invoke(
-        app,
-        ["convert", "--provider", "adobe", str(input_file), str(output_file)],
-    )
+    result = cli("convert", "--provider", "adobe", str(input_file), str(output_file))
 
     assert result.exit_code == 0
     assert selected_provider == "adobe"
 
 
-def test_cli_help() -> None:
+def test_cli_help(cli: Callable[..., CliResult]) -> None:
     """Test CLI help text is displayed correctly."""
-    result = runner.invoke(app, ["--help"])
+    result = cli("--help")
 
     assert result.exit_code == 0
     assert "Converts MS Office documents" in result.stdout
 
 
-def test_cli_convert_help() -> None:
+def test_cli_convert_help(cli: Callable[..., CliResult]) -> None:
     """Test convert command help text is available."""
-    result = runner.invoke(app, ["convert", "--help"])
+    result = cli("convert", "--help")
 
     assert result.exit_code == 0
     assert "Input Office file" in result.stdout or "help" in result.stdout.lower()
+
+
+def test_cli_api_key_override(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cli: Callable[..., CliResult]) -> None:
+    """Test CLI --api-key overrides the generic API key in the settings."""
+    input_file = tmp_path / "sample.docx"
+    input_file.write_text("test", encoding="utf-8")
+    output_file = tmp_path / "output.pdf"
+
+    captured_settings: list[ProviderSettings] = []
+
+    def mock_get_configured(settings: ProviderSettings) -> list[MockProvider]:
+        captured_settings.append(settings)
+        return [MockProvider()]
+
+    def mock_convert_with_failover(
+        input_path: Path,
+        output_path: Path,
+        providers: list[ProviderBackend],
+        force: bool = False,
+        **_kwargs: object,
+    ) -> ConversionResult:
+        output_path.write_bytes(b"%PDF")
+        return ConversionResult(
+            output_path=output_path,
+            provider="mock",
+            from_cache=False,
+            credits_used=1,
+        )
+
+    monkeypatch.setenv("CLOUDCONVERT_API_KEY", "test-key")
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.get_configured_providers",
+        mock_get_configured,
+    )
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.convert_with_failover",
+        mock_convert_with_failover,
+    )
+
+    result = cli("convert", "--api-key", "override-key", str(input_file), str(output_file))
+
+    assert result.exit_code == 0
+    assert captured_settings
+    assert captured_settings[0].api_key == "override-key"
+
+
+def test_cli_provider_selection_failure(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, cli: Callable[..., CliResult]) -> None:
+    """Test CLI reports an error when the requested provider cannot be selected."""
+    input_file = tmp_path / "sample.docx"
+    input_file.write_text("test", encoding="utf-8")
+    output_file = tmp_path / "output.pdf"
+
+    def mock_get_configured(settings: ProviderSettings) -> list[MockProvider]:
+        return [MockProvider(name="cloudconvert")]
+
+    def mock_select_provider(preferred: str | None, settings: ProviderSettings) -> ProviderBackend:
+        msg = "Provider 'adobe' not configured."
+        raise ProviderNotConfiguredError(msg)
+
+    monkeypatch.setenv("CLOUDCONVERT_API_KEY", "test-key")
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.get_configured_providers",
+        mock_get_configured,
+    )
+    monkeypatch.setattr(
+        "pdf_remote_converter.cli.commands.select_provider",
+        mock_select_provider,
+    )
+
+    result = cli("convert", "--provider", "adobe", str(input_file), str(output_file))
+
+    assert result.exit_code == 1
+    assert "Error" in result.stderr

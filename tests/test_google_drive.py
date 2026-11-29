@@ -5,12 +5,14 @@ from __future__ import annotations
 import json
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
 import httpx
 import pytest
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
+from google.oauth2 import service_account
 
 from pdf_remote_converter.exceptions import (
     AuthenticationError,
@@ -23,49 +25,15 @@ from pdf_remote_converter.providers.google_drive import (
     GoogleDriveProvider,
 )
 
-# --- Helpers ---
 
-
-def _generate_sa_key() -> str:
-    """Generate a test RSA private key PEM for mock SA credentials."""
-    key = rsa.generate_private_key(
-        backend=default_backend(),
-        public_exponent=65537,
-        key_size=2048,
-    )
-    return key.private_bytes(
-        encoding=serialization.Encoding.PEM,
-        format=serialization.PrivateFormat.TraditionalOpenSSL,
-        encryption_algorithm=serialization.NoEncryption(),
-    ).decode()
-
-
-def _write_sa_credentials(tmp_path: Path, **overrides: Any) -> Path:
-    """Write a valid SA JSON credentials file and return its path."""
-    sa_info = {
-        "type": "service_account",
-        "project_id": "test-project",
-        "private_key_id": "key123",
-        "private_key": _generate_sa_key(),
-        "client_email": "test@test-project.iam.gserviceaccount.com",
-        "client_id": "123456",
-        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
-        "token_uri": "https://oauth2.googleapis.com/token",
-        "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
-    }
-    sa_info.update(overrides)
-    path = tmp_path / "sa-credentials.json"
-    path.write_text(json.dumps(sa_info), encoding="utf-8")
-    return path
-
-
-class DummyClient:
+class DummyClient(httpx.Client):
     """Simple fake HTTP client for Google Drive provider tests."""
 
     def __init__(self, responses: list[httpx.Response]) -> None:
+        super().__init__()
         self._responses = list(responses)
 
-    def request(self, method: str, url: str, **kwargs: object) -> httpx.Response:
+    def request(self, method: str, url: str | httpx.URL, **kwargs: object) -> httpx.Response:
         if not self._responses:
             msg = f"Unexpected request: {method} {url}"
             raise AssertionError(msg)
@@ -82,15 +50,6 @@ class _FakeCredentials:
     def refresh(self, request: Any) -> None:
         self.valid = True
         self.token = "refreshed-token"  # noqa: S105
-
-
-def _make_provider(tmp_path: Path, responses: list[httpx.Response] | None = None) -> GoogleDriveProvider:
-    """Create a GoogleDriveProvider with fake credentials and optional mock responses."""
-    creds_path = _write_sa_credentials(tmp_path)
-    client = DummyClient(responses or [])
-    provider = GoogleDriveProvider(credentials_path=creds_path, http_client=client)
-    provider._credentials = _FakeCredentials()
-    return provider
 
 
 # --- Initialization Tests ---
@@ -484,3 +443,92 @@ def test_all_extensions_have_mime_types(tmp_path: Path) -> None:
     provider = _make_provider(tmp_path)
     for ext in provider.supported_formats:
         assert ext in IMPORT_MIME_TYPES, f"Extension '{ext}' missing MIME type"
+
+
+def test_credentials_from_service_account_info_failure(tmp_path: Path) -> None:
+    """Ensure a failure while loading service account info raises AuthenticationError."""
+    creds = tmp_path / "sa-credentials.json"
+    creds.write_text(
+        json.dumps({"client_email": "test@test-project.iam.gserviceaccount.com", "private_key": "dummy"}),
+        encoding="utf-8",
+    )
+
+    with (
+        mock.patch.object(
+            service_account.Credentials,
+            "from_service_account_info",
+            side_effect=ValueError("boom"),
+        ),
+        pytest.raises(AuthenticationError, match="Failed to load Google Drive service account credentials"),
+    ):
+        GoogleDriveProvider(credentials_path=creds, http_client=DummyClient([]))
+
+
+def test_upload_file_without_import_mime_type(tmp_path: Path) -> None:
+    """Ensure uploading a format without an import MIME type raises ConversionError."""
+    provider = _make_provider(tmp_path)
+    input_path = tmp_path / "sample.txt"
+    input_path.write_text("hello", encoding="utf-8")
+
+    with pytest.raises(ConversionError, match="no Google Drive import MIME type"):
+        provider._upload_file(input_path)
+
+
+def test_error_message_without_message_field(tmp_path: Path) -> None:
+    """Ensure a fallback message is used when the error object has no message."""
+    input_path = tmp_path / "sample.docx"
+    input_path.write_bytes(b"fake-content")
+    output_path = tmp_path / "output.pdf"
+
+    responses = [
+        httpx.Response(400, json={"error": {"code": 400}}, request=httpx.Request("POST", "https://example.com")),
+    ]
+    provider = _make_provider(tmp_path, responses)
+
+    with pytest.raises(ConversionError, match="status 400"):
+        provider.convert(input_path, output_path)
+
+
+def _make_provider(tmp_path: Path, responses: list[httpx.Response] | None = None) -> GoogleDriveProvider:
+    """Create a GoogleDriveProvider with fake credentials and optional mock responses."""
+    creds_path = _write_sa_credentials(tmp_path)
+    client = DummyClient(responses or [])
+    provider = GoogleDriveProvider(credentials_path=creds_path, http_client=client)
+    provider._credentials = _FakeCredentials()
+    return provider
+
+
+def _write_sa_credentials(tmp_path: Path, **overrides: Any) -> Path:
+    """Write a valid SA JSON credentials file and return its path."""
+    sa_info = {
+        "type": "service_account",
+        "project_id": "test-project",
+        "private_key_id": "key123",
+        "private_key": _generate_sa_key(),
+        "client_email": "test@test-project.iam.gserviceaccount.com",
+        "client_id": "123456",
+        "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+        "token_uri": "https://oauth2.googleapis.com/token",
+        "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+    }
+    sa_info.update(overrides)
+    path = tmp_path / "sa-credentials.json"
+    path.write_text(json.dumps(sa_info), encoding="utf-8")
+    return path
+
+
+# --- Helpers ---
+
+
+def _generate_sa_key() -> str:
+    """Generate a test RSA private key PEM for mock SA credentials."""
+    key = rsa.generate_private_key(
+        backend=default_backend(),
+        public_exponent=65537,
+        key_size=2048,
+    )
+    return key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.TraditionalOpenSSL,
+        encryption_algorithm=serialization.NoEncryption(),
+    ).decode()

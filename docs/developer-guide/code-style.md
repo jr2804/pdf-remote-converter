@@ -92,12 +92,18 @@ class CloudConvertProvider:
 | Task | Command |
 |------|---------|
 | Lint Check | `uv run ruff check src tests` |
-| Lint Fix | `uv run ruff check src tests --fix --unsafe-fixes` |
+| Lint Fix | `mise lint` |
 | Format Check | `uv run ruff format --check src tests` |
-| Format Fix | `uv run ruff format src tests` |
-| Type Check | `uv run ty src` |
+| Format Fix | `mise format` |
+| Type Check | `mise typecheck` |
+| Markdown Format | `mise format-md` |
+| Spell Check | `mise spell` |
+
+Markdown is linted and formatted with [rumdl](https://github.com/rvben/rumdl)
+(config: `.config/rumdl.toml`); Python import and member ordering is handled by
+[pyreorder](https://github.com/jr2804/pyreorder) (config: `.config/pyreorder.toml`).
 
 ## Related
 
 - [Testing](testing.md) - Writing tests that follow code style.
-- [Contributing](contributing.md) - Submitting code that meets style guidelines.
+- [Contributing](../contributing.md) - Submitting code that meets style guidelines.

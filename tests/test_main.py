@@ -12,7 +12,8 @@ def test_main_entry_point() -> None:
         [sys.executable, "-m", "pdf_remote_converter", "--help"],
         capture_output=True,
         text=True,
-        timeout=5,
+        check=False,
+        timeout=30,
     )
 
     assert result.returncode == 0

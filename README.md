@@ -1,5 +1,9 @@
 # PDF Remote Converter
 
+[![PyPI](https://img.shields.io/pypi/v/pdf-remote-converter.svg)](https://pypi.org/project/pdf-remote-converter/)
+[![Python](https://img.shields.io/pypi/pyversions/pdf-remote-converter.svg)](https://pypi.org/project/pdf-remote-converter/)
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier.
 
 ### Supported Providers
@@ -38,8 +42,16 @@ For detailed documentation, see:
 ## Installation
 
 ```bash
+# Install from PyPI (recommended)
+uv tool install pdf-remote-converter
+# or: pip install pdf-remote-converter
+```
+
+To work on the project itself:
+
+```bash
 # Clone the repository
-git clone https://github.com/yourusername/pdf-remote-converter.git
+git clone https://github.com/jr2804/pdf-remote-converter.git
 cd pdf-remote-converter
 
 # Install dependencies
@@ -118,25 +130,25 @@ cp .env.example .env
 ### Running Tests
 
 ```bash
-# Run all tests with coverage
+# Run all tests with coverage (100% coverage is enforced)
 uv run pytest tests/ -v --cov=pdf_remote_converter --cov-report=term-missing
 ```
 
 ### Code Quality
 
+The project uses [mise](https://mise.jdx.dev/) for task orchestration:
+
 ```bash
-# Run linter and type checks
-uv run ruff check src/ tests/
-uv run ty src/
+mise install         # install the pinned tool versions
+mise dev            # uv sync -U --dev --all-extras --all-groups
 
-# Run formatter
-uv run ruff format src/ tests/
-
-# Check spelling
-uv run codespell src/ tests/
-
-# Run type checking with ty
-uv run ty src/
+mise lint           # ruff check --fix
+mise spell          # codespell
+mise typecheck      # ty (static type check)
+mise format         # ruff format + ruff isort + pyreorder
+mise format-md      # rumdl over Markdown
+mise test           # pytest with coverage
+mise all            # everything: test, lint, spell, format, format-md, docs
 ```
 
 ### Programmatic Usage (Python Library)
@@ -182,6 +194,13 @@ pre-commit install
 pre-commit run --all-files
 ```
 
+### Releasing
+
+Push to `main` and the release workflow computes the CalVer tag, builds the
+package, creates a GitHub release, publishes to PyPI, and mirrors the branch
+and tags to the 3GPP Forge. Append `[skip release]` to the commit message to
+skip a release.
+
 ### Building Documentation
 
 ```bash
@@ -196,7 +215,7 @@ pdf-remote-converter/
 ├── src/pdf_remote_converter/
 │   ├── __init__.py
 │   ├── __about__.py                        # Version info
-│   └── cli/                                # Typer CLI module
+│   └── cli/                                # Cyclopts CLI module
 ├── tests/                                  # Pytest tests
 ├── .pre-commit-config.yaml                 # Pre-commit hooks configuration
 ├── ruff.toml                               # Ruff linter configuration
@@ -206,11 +225,12 @@ pdf-remote-converter/
 
 ## Versioning
 
-This project uses **uv-dynamic-versioning** for automatic version management based on Git tags.
+This project uses **Calendar Versioning** (`YYYY.MM.DD`). The version lives in
+`pyproject.toml` and the release tag is `v<YYYY.MM.DD>`.
 
-- Version is derived from Git tags (e.g., `v0.1.0`)
-- Fallback version: `0.0.0` for development mode
-- No need to manually update version strings
+- Releases are cut automatically from `main` by the GitHub Actions release workflow
+- Publishing to PyPI uses trusted publishing (OIDC), so no API token is stored
+- The 3GPP Forge repository is kept as a read-only mirror of the GitHub repository
 
 ## License
 
@@ -220,7 +240,7 @@ See the [LICENSE](LICENSE) file for details.
 
 ## Contributing
 
-We welcome contributions! Please see our [Contributing Guide](docs/developer-guide/contributing.md) for details.
+We welcome contributions! Please see our [Contributing Guide](docs/contributing.md) for details.
 
 1. Fork the repository
 2. Create a feature branch

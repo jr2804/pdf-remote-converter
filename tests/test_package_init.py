@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from pdf_remote_converter import (
     AdobeProvider,
     CloudConvertProvider,
@@ -30,3 +32,9 @@ def test_version_works() -> None:
     assert isinstance(__version__, str)
     # Version should look reasonable
     assert len(__version__) > 0
+
+
+def test_get_provider_unknown_name_raises() -> None:
+    """Test an unregistered provider name raises a ValueError."""
+    with pytest.raises(ValueError, match="is not registered"):
+        get_provider("does-not-exist")

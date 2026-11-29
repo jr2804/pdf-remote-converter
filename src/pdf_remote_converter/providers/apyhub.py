@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from hishel.httpx import SyncCacheClient
 
 from pdf_remote_converter.exceptions import (
     AuthenticationError,
@@ -39,7 +38,7 @@ class ApyHubProvider(AbstractProvider):
         "pptx": PRESENTATION_ENDPOINT,
     }
 
-    def __init__(self, api_key: str, http_client: SyncCacheClient | None = None, *, poll_timeout: int = 120) -> None:
+    def __init__(self, api_key: str, http_client: httpx.Client | None = None, *, poll_timeout: int = 120) -> None:
         """Initialize ApyHub provider with API key and HTTP client."""
         self.api_key = api_key
         self.http_client = http_client or create_cached_client()

@@ -2,18 +2,27 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+import hashlib
+from dataclasses import dataclass, field
 from pathlib import Path
 
+import httpx
 import pytest
 
 from pdf_remote_converter.config import ProviderSettings
 from pdf_remote_converter.exceptions import (
     AllProvidersFailedError,
+    ConversionError,
+    FileTooLargeError,
+    InvalidFormatError,
+    NoProviderConfiguredError,
+    ProviderNotConfiguredError,
     ProviderUnavailableError,
 )
 from pdf_remote_converter.providers.models import ConversionResult
 from pdf_remote_converter.router import (
+    _compute_file_hash,
+    _get_cache_key,
     convert_with_failover,
     get_configured_providers,
     select_provider,
@@ -39,6 +48,23 @@ class DummyProvider:
             from_cache=False,
             credits_used=1,
         )
+
+
+@dataclass
+class RaisingProvider:
+    """Provider stub that always raises a configurable error."""
+
+    name: str = "raiser"
+    error: Exception = field(default_factory=ConversionError)
+
+    def convert(self, input_path: Path, output_path: Path) -> ConversionResult:
+        """Raise the configured error."""
+        raise self.error
+
+    @staticmethod
+    def is_healthy() -> bool:
+        """Return True when quota remains."""
+        return True
 
 
 def test_get_configured_providers_single(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -144,3 +170,110 @@ def test_convert_with_failover_sets_poll_timeout(tmp_path: Path) -> None:
 
     # poll_timeout should have been updated by the estimator
     assert providers[0].poll_timeout != 120
+
+
+def test_compute_file_hash(tmp_path: Path) -> None:
+    """Ensure the file hash matches the SHA256 digest of the file content."""
+    file_path = tmp_path / "sample.docx"
+    file_path.write_bytes(b"hello world")
+
+    assert _compute_file_hash(file_path) == hashlib.sha256(b"hello world").hexdigest()
+
+
+def test_get_cache_key(tmp_path: Path) -> None:
+    """Ensure the cache key combines the provider name and the file hash."""
+    file_path = tmp_path / "sample.docx"
+    file_path.write_bytes(b"hello world")
+
+    key = _get_cache_key(file_path, "cloudconvert")
+
+    assert key == f"cloudconvert:{hashlib.sha256(b'hello world').hexdigest()}"
+
+
+def test_get_configured_providers_includes_google_drive(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Ensure Google Drive is configured when a credentials file is set."""
+    credentials_path = tmp_path / "sa-credentials.json"
+    credentials_path.write_text("{}", encoding="utf-8")
+    _clear_provider_env(monkeypatch)
+    monkeypatch.setenv("GOOGLE_DRIVE_CREDENTIALS", str(credentials_path))
+
+    def fake_provider(name: str) -> type[DummyProvider]:
+        return lambda *_args, **_kwargs: DummyProvider(name=name)
+
+    monkeypatch.setattr("pdf_remote_converter.router.get_provider", fake_provider)
+
+    providers = get_configured_providers(ProviderSettings())
+
+    assert [provider.name for provider in providers] == ["google_drive"]
+
+
+def test_select_provider_without_any_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ensure selecting a provider without any credentials raises an error."""
+    _clear_provider_env(monkeypatch)
+
+    with pytest.raises(NoProviderConfiguredError):
+        select_provider(None, ProviderSettings())
+
+
+def test_select_provider_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ensure selecting an unconfigured provider raises an error."""
+    _clear_provider_env(monkeypatch)
+
+    def fake_provider(name: str) -> type[DummyProvider]:
+        return lambda *_args, **_kwargs: DummyProvider(name=name)
+
+    monkeypatch.setattr("pdf_remote_converter.router.get_provider", fake_provider)
+
+    with pytest.raises(ProviderNotConfiguredError):
+        select_provider("adobe", ProviderSettings(zamzar_api_key="zamzar-key"))
+
+
+def _clear_provider_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Remove every provider credential from the environment."""
+    for name in (
+        "CLOUDCONVERT_API_KEY",
+        "ADOBE_CLIENT_ID",
+        "ADOBE_CLIENT_SECRET",
+        "APYHUB_API_KEY",
+        "ZAMZAR_API_KEY",
+        "PDF_REMOTE_CONVERTER_API_KEY",
+        "GOOGLE_DRIVE_CREDENTIALS",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_convert_with_failover_force_uses_uncached_client(tmp_path: Path) -> None:
+    """Ensure the force flag replaces the provider HTTP client with an uncached one."""
+    input_path = tmp_path / "input.docx"
+    output_path = tmp_path / "output.pdf"
+    input_path.write_text("data", encoding="utf-8")
+
+    providers = [DummyProvider("mock")]
+
+    convert_with_failover(input_path, output_path, providers, force=True)
+
+    assert isinstance(providers[0].http_client, httpx.Client)
+
+
+def test_convert_with_failover_reraises_invalid_format(tmp_path: Path) -> None:
+    """Ensure format errors are re-raised instead of triggering failover."""
+    input_path = tmp_path / "input.docx"
+    output_path = tmp_path / "output.pdf"
+    input_path.write_text("data", encoding="utf-8")
+
+    providers = [RaisingProvider(error=InvalidFormatError("bad format"))]
+
+    with pytest.raises(InvalidFormatError):
+        convert_with_failover(input_path, output_path, providers)
+
+
+def test_convert_with_failover_reraises_file_too_large(tmp_path: Path) -> None:
+    """Ensure file size errors are re-raised instead of triggering failover."""
+    input_path = tmp_path / "input.docx"
+    output_path = tmp_path / "output.pdf"
+    input_path.write_text("data", encoding="utf-8")
+
+    providers = [RaisingProvider(error=FileTooLargeError("too large"))]
+
+    with pytest.raises(FileTooLargeError):
+        convert_with_failover(input_path, output_path, providers)

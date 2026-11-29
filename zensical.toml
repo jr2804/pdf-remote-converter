@@ -2,19 +2,37 @@
 site_name = "PDF Remote Converter"
 site_description = "Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier."
 site_author = "Jan.Reimes"
-site_url = "https://Jan.Reimes.github.io/pdf-remote-converter"
-repo_url = "https://github.com/Jan.Reimes/pdf-remote-converter"
-repo_name = "Jan.Reimes/pdf-remote-converter"
+site_url = "https://github.com/jr2804/pdf-remote-converter"
+repo_url = "https://github.com/jr2804/pdf-remote-converter"
+repo_name = "pdf-remote-converter"
 copyright = "Copyright &copy; 2026 Jan.Reimes"
 nav = [
   { "Home" = [
     { "Overview" = "index.md" },
-    { "Changelog" = "changelog.md" },
     { "Credits" = "credits.md" },
     { "License" = "license.md" },
   ] },
-  { "API reference" = "reference/api.md" },
+  { "User guide" = [
+    { "Installation" = "user-guide/installation.md" },
+    { "Quickstart" = "user-guide/quickstart.md" },
+    { "CLI reference" = "user-guide/cli.md" },
+    { "Configuration" = "user-guide/configuration.md" },
+    { "Supported providers" = "user-guide/providers.md" },
+    { "Google Drive setup" = "user-guide/google-drive-setup.md" },
+    { "Troubleshooting" = "user-guide/troubleshooting.md" },
+  ] },
+  { "Developer guide" = [
+    { "Architecture" = "developer-guide/architecture.md" },
+    { "Adding a new provider" = "developer-guide/providers.md" },
+    { "Testing" = "developer-guide/testing.md" },
+    { "Code style" = "developer-guide/code-style.md" },
+  ] },
+  { "API reference" = [
+    { "High-level API" = "reference/api.md" },
+    { "Provider protocols" = "reference/providers.md" },
+  ] },
   { "Development" = [
+    { "Changelog" = "changelog.md" },
     { "Contributing" = "contributing.md" },
     { "Code of Conduct" = "code_of_conduct.md" },
   ] },
@@ -74,7 +92,7 @@ toggle.name = "Switch to system preference"
 # ----------------------------------------------------------------------------
 [[project.extra.social]]
 icon = "fontawesome/brands/github"
-link = "https://github.com/Jan.Reimes"
+link = "https://github.com/jr2804/pdf-remote-converter"
 
 [[project.extra.social]]
 icon = "fontawesome/brands/python"

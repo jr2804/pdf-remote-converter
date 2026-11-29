@@ -21,7 +21,7 @@ uv tool install pdf-remote-converter
 
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/pdf-remote-converter.git
+git clone https://github.com/jr2804/pdf-remote-converter.git
 cd pdf-remote-converter
 
 # Install dependencies

@@ -17,14 +17,14 @@ def test_adobe_requires_both_credentials() -> None:
 def test_adobe_secret_without_id_fails() -> None:
     """Test Adobe secret without ID fails validation."""
     with pytest.raises(ValidationError, match="Adobe requires both"):
-        ProviderSettings(adobe_client_id=None, adobe_client_secret="secret")
+        ProviderSettings(adobe_client_id=None, adobe_client_secret="secret")  # noqa: S106
 
 
 def test_adobe_credentials_valid_when_both_present() -> None:
     """Test Adobe credentials are valid when both are configured."""
     settings = ProviderSettings(
         adobe_client_id="test-id",
-        adobe_client_secret="test-secret",
+        adobe_client_secret="test-secret",  # noqa: S106
     )
     creds = settings.get_adobe_credentials()
     assert creds == ("test-id", "test-secret")
@@ -42,7 +42,7 @@ def test_config_with_zamzar_key() -> None:
     assert settings.get_api_key("zamzar") == "zm-key"
 
 
-def test_config_fallback_api_key(monkeypatch: pytest.Monkeypatch) -> None:
+def test_config_fallback_api_key(monkeypatch: pytest.MonkeyPatch) -> None:
     """Test fallback to generic API key when provider-specific not set."""
     monkeypatch.setenv("PDF_REMOTE_CONVERTER_API_KEY", "generic-key")
     settings = ProviderSettings()
@@ -66,7 +66,7 @@ def test_config_cache_dir_default() -> None:
     assert "pdf-remote-converter" in str(settings.cache_dir)
 
 
-def test_config_cache_dir_custom(monkeypatch: pytest.Monkeypatch) -> None:
+def test_config_cache_dir_custom(monkeypatch: pytest.MonkeyPatch) -> None:
     """Test custom cache directory path."""
     monkeypatch.setenv("PDF_REMOTE_CONVERTER_CACHE_DIR", "/tmp/test-cache")  # noqa: S108
     settings = ProviderSettings()
@@ -99,3 +99,15 @@ def test_config_poll_timeout_max_from_env(monkeypatch: pytest.MonkeyPatch) -> No
     monkeypatch.setenv("PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX", "900")
     settings = ProviderSettings()
     assert settings.poll_timeout_max == 900
+
+
+def test_config_get_api_key_none_for_multi_credential_providers() -> None:
+    """Test providers with dedicated credentials have no single API key."""
+    settings = ProviderSettings(
+        adobe_client_id="test-id",
+        adobe_client_secret="test-secret",  # noqa: S106
+        api_key="generic-key",
+    )
+
+    assert settings.get_api_key("adobe") is None
+    assert settings.get_api_key("google_drive") is None
