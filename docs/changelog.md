@@ -7,13 +7,14 @@ title: Changelog
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-This project uses **Calendar Versioning** (`YYYY.MM.DD`): releases are cut
-automatically from `main`, and the Git tag is `v<YYYY.MM.DD>`.
+This project uses **Calendar Versioning** (`YYYY.MM.N`), where `N` is the release counter
+within the month: releases are cut automatically from `main`, and the Git tag is `v<YYYY.MM.N>`.
 
 ### [Unreleased]
 
 #### Added
 
+- Banner artwork (`assets/banner.jpg`) at the top of the README, showing the five supported providers
 - ApyHub provider: synchronous Word/Spreadsheet/Presentation to PDF conversion via three dedicated endpoints
 - Adaptive timeout estimation based on document complexity (paragraphs, tables, images) for .docx files
 - `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN` and `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX` environment variables for configurable timeout range
@@ -28,7 +29,7 @@ automatically from `main`, and the Git tag is `v<YYYY.MM.DD>`.
 - The project was adopted onto the `copier-uv-plus` template (mise tasks, Ruff, ty, Zensical, rumdl, pyreorder, Copier)
 - The GitHub repository is now the primary remote; the 3GPP Forge repository is a read-only mirror
 - Releases are published to PyPI via trusted publishing and mirrored to the 3GPP Forge
-- Versioning switched from Git-tag-derived to static CalVer (`YYYY.MM.DD`)
+- Versioning switched from Git-tag-derived to static CalVer (`YYYY.MM.N`)
 
 #### Removed
 
