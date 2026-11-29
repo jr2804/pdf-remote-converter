@@ -134,9 +134,9 @@ _Always-injected_ — keep minimal. Everything else → `.agents/` files.
     `src/pdf_remote_converter/settings.py`; file handling in `userconfig.py`). Changing a variable name is a breaking
     change — see `docs/user-guide/configuration.md` and the table in `README.md`. Credentials are never written to
     the config file, never printed by `config list`, and new ones must be added to `SECRET_FIELDS` **and** `secretspec.toml`.
-13. **The documentation site is published at `https://jr2804.github.io/`.** The pages live in `docs/`, the
-    configuration in `zensical.toml`, and the built site is pushed to the `jr2804/jr2804.github.io` repository by
-    `.github/workflows/docs.yml`; `site_url` in `zensical.toml` must stay that root URL. See
+13. **The documentation site is published at `https://jr2804.github.io/pdf-remote-converter/`.** The pages live in `docs/`, the
+    configuration in `zensical.toml`, and the site is the GitHub Pages site of this repository, deployed by
+    `.github/workflows/docs.yml`; `site_url` in `zensical.toml` must stay that URL. See
     [Documentation site](docs/developer-guide/documentation-site.md).
 14. **This project is generated from the `copier-uv-plus` template.** `.copier-answers.yml` is copier-owned:
     never edit it by hand, and never hand-write template files — change the template and run `copier update`.

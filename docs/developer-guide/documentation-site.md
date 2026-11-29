@@ -4,7 +4,7 @@ title: Documentation Site
 
 ## Documentation Site
 
-The documentation is published as a website: **[jr2804.github.io](https://jr2804.github.io/)**.
+The documentation is published as a website: **[jr2804.github.io/pdf-remote-converter](https://jr2804.github.io/pdf-remote-converter/)**.
 
 ### Where It Lives
 
@@ -12,12 +12,12 @@ The documentation is published as a website: **[jr2804.github.io](https://jr2804
 |------|-------|
 | The pages | `docs/` in this repository |
 | The site configuration | `zensical.toml` |
-| The published site | the `jr2804/jr2804.github.io` repository, served by GitHub Pages |
+| The published site | the GitHub Pages site of this repository |
 | The deployment | `.github/workflows/docs.yml` |
 
-The site is a separate repository so that it answers on the root URL of the
-user site, `https://jr2804.github.io/`, and not on a subpath of the project
-repository. `zensical.toml` declares that URL as `site_url`, which is what the
+Like the other projects of the owner, the site is the Pages site of the
+project repository itself, so it answers under the repository name:
+`https://jr2804.github.io/pdf-remote-converter/`. `zensical.toml` declares that URL as `site_url`, which is what the
 canonical links, the sitemap and the search index are built from.
 
 ### Building It Locally
@@ -32,10 +32,8 @@ cross-reference is caught before it reaches the site.
 ### How It Is Published
 
 The `docs` workflow builds the site on every push to `main` that touches
-`docs/`, `zensical.toml`, `README.md` or the workflow itself, and pushes the
-result into the `jr2804/jr2804.github.io` repository. The push uses a
-deploy key stored as the `SITE_DEPLOY_KEY` secret: it is a write key for the
-site repository only and grants no access to the project repository.
+`docs/`, `zensical.toml`, `README.md` or the workflow itself, and deploys it
+with the standard GitHub Pages actions.
 
 The workflow can also be started by hand from the Actions tab.
 
