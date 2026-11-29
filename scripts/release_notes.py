@@ -28,6 +28,10 @@ MAX_LOG_CHARS = 12000
 # (and with it the request timeout) before the notes are usable.
 MAX_OUTPUT_TOKENS = 2000
 RETRY_STATUSES = {429, 500, 502, 503, 504}
+# The API key is a trial key with strict rate limits: wait at least this long
+# between attempts, and honour a `Retry-After` header when the server sends one.
+MIN_RETRY_DELAY = 30.0
+RETRY_STEP_SECONDS = 30
 # Git trailers ("Co-Authored-By:", "Signed-off-by:", ...) are metadata, not changes.
 TRAILER_KEYS = frozenset(
     {
@@ -184,8 +188,24 @@ def post_chat(request: urllib.request.Request, *, attempts: int = 4) -> dict:
             print(f"HTTP {exc.code} from the Cohere endpoint (attempt {attempt}/{attempts}): {detail}", file=sys.stderr)
             if exc.status not in RETRY_STATUSES or attempt == attempts:
                 raise
-            time.sleep(attempt * 20)
+            time.sleep(retry_delay(exc, attempt))
     raise RuntimeError("unreachable")
+
+
+def retry_delay(exc: urllib.error.HTTPError, attempt: int) -> float:
+    """Return how long to wait before the next attempt.
+
+    The API key in use is a trial key with strict rate limits, so a 429 is
+    waited out for as long as the server asks (`Retry-After`), and other
+    retryable failures back off by the attempt number.
+    """
+    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+    if retry_after:
+        try:
+            return max(float(retry_after), MIN_RETRY_DELAY)
+        except ValueError:
+            pass
+    return max(attempt * RETRY_STEP_SECONDS, MIN_RETRY_DELAY)
 
 
 if __name__ == "__main__":
