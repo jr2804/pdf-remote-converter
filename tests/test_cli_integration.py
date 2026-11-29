@@ -261,7 +261,7 @@ def test_cli_explicit_provider(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, 
     def mock_select_provider(preferred: str | None, settings: ProviderSettings) -> ProviderBackend:
         nonlocal selected_provider
         selected_provider = preferred
-        return MockProvider(name=preferred)  # type: ignore[arg-type]
+        return MockProvider(name=preferred or "cloudconvert")
 
     def mock_convert_with_failover(
         input_path: Path,

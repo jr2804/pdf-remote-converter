@@ -2,7 +2,7 @@
 title: Changelog
 ---
 
-# Changelog
+## Changelog
 
 All notable changes to this project will be documented in this file.
 
@@ -10,9 +10,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 This project uses **Calendar Versioning** (`YYYY.MM.DD`): releases are cut
 automatically from `main`, and the Git tag is `v<YYYY.MM.DD>`.
 
-## [Unreleased]
+### [Unreleased]
 
-### Added
+#### Added
 
 - ApyHub provider: synchronous Word/Spreadsheet/Presentation to PDF conversion via three dedicated endpoints
 - Adaptive timeout estimation based on document complexity (paragraphs, tables, images) for .docx files
@@ -20,7 +20,7 @@ automatically from `main`, and the Git tag is `v<YYYY.MM.DD>`.
 - `APYHUB_API_KEY` environment variable for ApyHub authentication
 - Initial project structure from [copier-uv-plus](https://codeberg.org/jr2804/copier-uv-plus)
 
-### Changed
+#### Changed
 
 - Provider preference order is now: CloudConvert → Adobe → ApyHub → Zamzar
 - Generic fallback API key (`PDF_REMOTE_CONVERTER_API_KEY`) now applies to CloudConvert, ApyHub, and Zamzar
@@ -30,7 +30,7 @@ automatically from `main`, and the Git tag is `v<YYYY.MM.DD>`.
 - Releases are published to PyPI via trusted publishing and mirrored to the 3GPP Forge
 - Versioning switched from Git-tag-derived to static CalVer (`YYYY.MM.DD`)
 
-### Removed
+#### Removed
 
 - Legacy `PDF_REMOTE_CONVERTER_POLL_TIMEOUT` environment variable (replaced by `POLL_TIMEOUT_MIN`/`POLL_TIMEOUT_MAX`)
 - The `typer` dependency (replaced by `cyclopts`)

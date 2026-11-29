@@ -1,9 +1,9 @@
 enabled,category,repo,skill
-1,coding,https://github.com/jr2804/pyreorder,
-1,coding,https://github.com/jr2804/prompts,python-ultimate
-1,coding,https://github.com/alinaqi/claude-bootstrap,code-deduplication
-1,coding,https://github.com/s2005/uv-skill,
-1,coding,https://github.com/shadcn/improve,
+0,coding,https://github.com/jr2804/pyreorder,
+0,coding,https://github.com/jr2804/prompts,python-ultimate
+0,coding,https://github.com/alinaqi/claude-bootstrap,code-deduplication
+0,coding,https://github.com/s2005/uv-skill,
+0,coding,https://github.com/shadcn/improve,
 1,docs,plannotator/effective-html,
 1,docs,adewale/good-readme,
 1,docs,https://github.com/nicobailon/visual-explainer,

@@ -2,15 +2,15 @@
 title: CLI Reference
 ---
 
-# CLI Reference
+## CLI Reference
 
 ```bash
 pdf-remote-converter --help
 ```
 
-## Commands
+### Commands
 
-### `convert`
+#### `convert`
 
 Convert a document to PDF.
 
@@ -18,7 +18,7 @@ Convert a document to PDF.
 pdf-remote-converter convert [OPTIONS] INPUT_FILE OUTPUT_FILE
 ```
 
-#### Arguments
+##### Arguments
 
 | Argument | Description |
 |----------|-------------|
@@ -28,7 +28,7 @@ pdf-remote-converter convert [OPTIONS] INPUT_FILE OUTPUT_FILE
 Both arguments are positional-only: they must be passed as arguments, not as
 `--input-file` / `--output-file` options.
 
-#### Options
+##### Options
 
 | Option | Description |
 |--------|-------------|
@@ -38,7 +38,7 @@ Both arguments are positional-only: they must be passed as arguments, not as
 | `--verbose`, `-v` | Enable verbose (debug) logging. |
 | `--help` | Show the command help and exit. |
 
-## Global Options
+### Global Options
 
 | Option | Description |
 |--------|-------------|
@@ -47,7 +47,7 @@ Both arguments are positional-only: they must be passed as arguments, not as
 | `--show-completion` | Show the completion script for the current shell, to copy or customize it. |
 | `--help`, `-h` | Show the help and exit. |
 
-## Exit Codes
+### Exit Codes
 
 | Code | Meaning |
 |------|---------|
@@ -55,7 +55,7 @@ Both arguments are positional-only: they must be passed as arguments, not as
 | `1` | Conversion failed: no provider is configured, the requested provider is not configured, or every provider failed. |
 | `2` | Usage error: unknown option or missing argument. |
 
-## Examples
+### Examples
 
 ```bash
 # Use the default configured provider
@@ -71,7 +71,7 @@ pdf-remote-converter convert --api-key YOUR_KEY --provider zamzar input.docx out
 pdf-remote-converter convert --force --verbose input.docx output.pdf
 ```
 
-## Related
+### Related
 
 - [Quickstart](quickstart.md) - Basic usage examples.
 - [Configuration](configuration.md) - Environment variables and settings.

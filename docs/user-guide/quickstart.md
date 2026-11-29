@@ -2,17 +2,17 @@
 title: Quickstart
 ---
 
-# Quickstart
+## Quickstart
 
-## Convert a Document to PDF
+### Convert a Document to PDF
 
-### Basic Usage
+#### Basic Usage
 
 ```bash
 uv run pdf-remote-converter convert input.docx output.pdf
 ```
 
-### Supported Input Formats
+#### Supported Input Formats
 
 | Format | Extension |
 |--------|-----------|
@@ -20,25 +20,25 @@ uv run pdf-remote-converter convert input.docx output.pdf
 | Excel | `.xlsx` |
 | PowerPoint | `.pptx` |
 
-## Use a Specific Provider
+### Use a Specific Provider
 
 ```bash
 uv run pdf-remote-converter convert input.docx output.pdf --provider adobe
 ```
 
-## Enable Verbose Logging
+### Enable Verbose Logging
 
 ```bash
 uv run pdf-remote-converter convert input.docx output.pdf --verbose
 ```
 
-## View Help
+### View Help
 
 ```bash
 uv run pdf-remote-converter --help
 ```
 
-## Next Steps
+### Next Steps
 
 - [CLI Reference](cli.md) - Explore all available commands and options.
 - [Configuration](configuration.md) - Set up API keys for providers.

@@ -2,14 +2,14 @@
 title: Code Style
 ---
 
-# Code Style
+## Code Style
 
-## Python Version
+### Python Version
 
 - Target: **Python 3.13+**
 - Use modern type syntax: `list[str]` instead of `List[str]`, `str | None` instead of `Optional[str]`.
 
-## Imports
+### Imports
 
 Import order (enforced by `ruff`/`isort`):
 
@@ -30,7 +30,7 @@ from pydantic import BaseSettings
 from pdf_remote_converter.config import Config
 ```
 
-## Type Annotations
+### Type Annotations
 
 - Required for all function parameters and return types.
 - Use `from __future__ import annotations` for modern syntax.
@@ -42,7 +42,7 @@ def convert(input_path: Path, output_path: Path) -> ConversionResult:
     ...
 ```
 
-## Naming Conventions
+### Naming Conventions
 
 | Type | Convention | Example |
 |------|------------|---------|
@@ -52,7 +52,7 @@ def convert(input_path: Path, output_path: Path) -> ConversionResult:
 | Constant | UPPER_SNAKE_CASE | `PROVIDER_PREFERENCE` |
 | Variable | snake_case | `api_key` |
 
-## Error Handling
+### Error Handling
 
 - Use custom exceptions from `pdf_remote_converter.exceptions`.
 - Preserve exception chains with `raise ... from e`.
@@ -65,13 +65,13 @@ except httpx.HTTPStatusError as e:
     raise ProviderUnavailableError("API request failed") from e
 ```
 
-## Formatting
+### Formatting
 
 - **Line Length**: 160 characters.
 - **Docstrings**: Google style.
 - **Code Blocks**: Same line length as code.
 
-### Example Docstring
+#### Example Docstring
 
 ```python
 class CloudConvertProvider:
@@ -87,7 +87,7 @@ class CloudConvertProvider:
     """
 ```
 
-## Tools
+### Tools
 
 | Task | Command |
 |------|---------|
@@ -103,7 +103,7 @@ Markdown is linted and formatted with [rumdl](https://github.com/rvben/rumdl)
 (config: `.config/rumdl.toml`); Python import and member ordering is handled by
 [pyreorder](https://github.com/jr2804/pyreorder) (config: `.config/pyreorder.toml`).
 
-## Related
+### Related
 
 - [Testing](testing.md) - Writing tests that follow code style.
 - [Contributing](../contributing.md) - Submitting code that meets style guidelines.

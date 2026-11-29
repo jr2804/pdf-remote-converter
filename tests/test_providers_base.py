@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import cast
 
 import pytest
 
@@ -29,7 +28,7 @@ def test_conversion_result_fields(tmp_path: Path) -> None:
 
 def test_provider_backend_protocol(mock_provider: ProviderBackend) -> None:
     """Confirm that the mock provider satisfies the protocol."""
-    provider = cast(ProviderBackend, mock_provider)
+    provider = mock_provider
 
     assert provider.name == "mock"
     assert "docx" in provider.supported_formats

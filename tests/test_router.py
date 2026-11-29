@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from pdf_remote_converter.exceptions import (
     ProviderNotConfiguredError,
     ProviderUnavailableError,
 )
+from pdf_remote_converter.providers.base import ProviderBackend
 from pdf_remote_converter.providers.models import ConversionResult
 from pdf_remote_converter.router import (
     _compute_file_hash,
@@ -36,6 +38,19 @@ class DummyProvider:
     name: str
     should_fail: bool = False
     poll_timeout: int = 120
+    http_client: httpx.Client = field(default_factory=httpx.Client)
+    supported_formats: set[str] = field(default_factory=lambda: {"doc", "docx", "xls", "xlsx", "ppt", "pptx"})
+    monthly_quota: int = 100
+    quota_remaining: int = 100
+
+    @property
+    def max_file_size(self) -> int | None:
+        """Return no file size limit."""
+        return None
+
+    def is_healthy(self) -> bool:
+        """Return True when quota remains."""
+        return self.quota_remaining > 0
 
     def convert(self, input_path: Path, output_path: Path) -> ConversionResult:
         """Return a conversion result or raise an error."""
@@ -56,22 +71,31 @@ class RaisingProvider:
 
     name: str = "raiser"
     error: Exception = field(default_factory=ConversionError)
+    poll_timeout: int = 120
+    http_client: httpx.Client = field(default_factory=httpx.Client)
+    supported_formats: set[str] = field(default_factory=lambda: {"doc", "docx", "xls", "xlsx", "ppt", "pptx"})
+    monthly_quota: int = 100
+    quota_remaining: int = 100
+
+    @property
+    def max_file_size(self) -> int | None:
+        """Return no file size limit."""
+        return None
+
+    def is_healthy(self) -> bool:
+        """Return True when quota remains."""
+        return self.quota_remaining > 0
 
     def convert(self, input_path: Path, output_path: Path) -> ConversionResult:
         """Raise the configured error."""
         raise self.error
-
-    @staticmethod
-    def is_healthy() -> bool:
-        """Return True when quota remains."""
-        return True
 
 
 def test_get_configured_providers_single(monkeypatch: pytest.MonkeyPatch) -> None:
     """Ensure configured providers returns single when one key present."""
     settings = ProviderSettings(cloudconvert_api_key="cloud-key", api_key=None)
 
-    def fake_provider(name: str) -> type[DummyProvider]:
+    def fake_provider(name: str) -> Callable[..., DummyProvider]:
         return lambda api_key, **_kwargs: DummyProvider(name=name)
 
     monkeypatch.setattr("pdf_remote_converter.router.get_provider", fake_provider)
@@ -92,7 +116,7 @@ def test_get_configured_providers_multiple(monkeypatch: pytest.MonkeyPatch) -> N
         api_key=None,
     )
 
-    def fake_provider(name: str) -> type[DummyProvider]:
+    def fake_provider(name: str) -> Callable[..., DummyProvider]:
         if name == "adobe":
             return lambda client_id, client_secret, **_kwargs: DummyProvider(name=name)
         return lambda api_key, **_kwargs: DummyProvider(name=name)
@@ -108,7 +132,7 @@ def test_select_provider_explicit(monkeypatch: pytest.MonkeyPatch) -> None:
     """Ensure explicit provider selection works."""
     settings = ProviderSettings(cloudconvert_api_key="cloud-key", zamzar_api_key="zamzar-key")
 
-    def fake_provider(name: str) -> type[DummyProvider]:
+    def fake_provider(name: str) -> Callable[..., DummyProvider]:
         return lambda api_key, **_kwargs: DummyProvider(name=name)
 
     monkeypatch.setattr("pdf_remote_converter.router.get_provider", fake_provider)
@@ -122,7 +146,7 @@ def test_select_provider_single_auto(monkeypatch: pytest.MonkeyPatch) -> None:
     """Ensure automatic provider selection uses first configured."""
     settings = ProviderSettings(zamzar_api_key="zamzar-key")
 
-    def fake_provider(name: str) -> type[DummyProvider]:
+    def fake_provider(name: str) -> Callable[..., DummyProvider]:
         return lambda api_key, **_kwargs: DummyProvider(name=name)
 
     monkeypatch.setattr("pdf_remote_converter.router.get_provider", fake_provider)
@@ -138,7 +162,7 @@ def test_convert_with_failover_success(tmp_path: Path) -> None:
     output_path = tmp_path / "output.pdf"
     input_path.write_text("data", encoding="utf-8")
 
-    providers = [DummyProvider("first", should_fail=True), DummyProvider("second")]
+    providers: list[ProviderBackend] = [DummyProvider("first", should_fail=True), DummyProvider("second")]
 
     result = convert_with_failover(input_path, output_path, providers)
 
@@ -152,7 +176,7 @@ def test_convert_with_failover_all_fail(tmp_path: Path) -> None:
     output_path = tmp_path / "output.pdf"
     input_path.write_text("data", encoding="utf-8")
 
-    providers = [DummyProvider("first", should_fail=True), DummyProvider("second", should_fail=True)]
+    providers: list[ProviderBackend] = [DummyProvider("first", should_fail=True), DummyProvider("second", should_fail=True)]
 
     with pytest.raises(AllProvidersFailedError):
         convert_with_failover(input_path, output_path, providers)
@@ -164,7 +188,7 @@ def test_convert_with_failover_sets_poll_timeout(tmp_path: Path) -> None:
     output_path = tmp_path / "output.pdf"
     input_path.write_text("data", encoding="utf-8")
 
-    providers = [DummyProvider("mock")]
+    providers: list[ProviderBackend] = [DummyProvider("mock")]
 
     convert_with_failover(input_path, output_path, providers, min_timeout=30, max_timeout=300)
 
@@ -197,7 +221,7 @@ def test_get_configured_providers_includes_google_drive(monkeypatch: pytest.Monk
     _clear_provider_env(monkeypatch)
     monkeypatch.setenv("GOOGLE_DRIVE_CREDENTIALS", str(credentials_path))
 
-    def fake_provider(name: str) -> type[DummyProvider]:
+    def fake_provider(name: str) -> Callable[..., DummyProvider]:
         return lambda *_args, **_kwargs: DummyProvider(name=name)
 
     monkeypatch.setattr("pdf_remote_converter.router.get_provider", fake_provider)
@@ -219,7 +243,7 @@ def test_select_provider_not_configured(monkeypatch: pytest.MonkeyPatch) -> None
     """Ensure selecting an unconfigured provider raises an error."""
     _clear_provider_env(monkeypatch)
 
-    def fake_provider(name: str) -> type[DummyProvider]:
+    def fake_provider(name: str) -> Callable[..., DummyProvider]:
         return lambda *_args, **_kwargs: DummyProvider(name=name)
 
     monkeypatch.setattr("pdf_remote_converter.router.get_provider", fake_provider)
@@ -248,7 +272,7 @@ def test_convert_with_failover_force_uses_uncached_client(tmp_path: Path) -> Non
     output_path = tmp_path / "output.pdf"
     input_path.write_text("data", encoding="utf-8")
 
-    providers = [DummyProvider("mock")]
+    providers: list[ProviderBackend] = [DummyProvider("mock")]
 
     convert_with_failover(input_path, output_path, providers, force=True)
 
@@ -261,7 +285,7 @@ def test_convert_with_failover_reraises_invalid_format(tmp_path: Path) -> None:
     output_path = tmp_path / "output.pdf"
     input_path.write_text("data", encoding="utf-8")
 
-    providers = [RaisingProvider(error=InvalidFormatError("bad format"))]
+    providers: list[ProviderBackend] = [RaisingProvider(error=InvalidFormatError("bad format"))]
 
     with pytest.raises(InvalidFormatError):
         convert_with_failover(input_path, output_path, providers)
@@ -273,7 +297,7 @@ def test_convert_with_failover_reraises_file_too_large(tmp_path: Path) -> None:
     output_path = tmp_path / "output.pdf"
     input_path.write_text("data", encoding="utf-8")
 
-    providers = [RaisingProvider(error=FileTooLargeError("too large"))]
+    providers: list[ProviderBackend] = [RaisingProvider(error=FileTooLargeError("too large"))]
 
     with pytest.raises(FileTooLargeError):
         convert_with_failover(input_path, output_path, providers)

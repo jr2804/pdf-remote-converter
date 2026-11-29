@@ -4,20 +4,20 @@ hide:
 - feedback
 ---
 
-# PDF Remote Converter
+## PDF Remote Converter
 
 PDF Remote Converter is a Python CLI tool and library for converting MS Office
 documents (Word, Excel, PowerPoint) to PDF using cloud API providers with
 automatic failover and HTTP caching.
 
-## Quickstart
+### Quickstart
 
 ```bash
 uv tool install pdf-remote-converter
 pdf-remote-converter convert input.docx output.pdf
 ```
 
-## User Guide
+### User Guide
 
 - [Installation](user-guide/installation.md)
 - [Quickstart](user-guide/quickstart.md)
@@ -27,7 +27,7 @@ pdf-remote-converter convert input.docx output.pdf
 - [Google Drive Setup](user-guide/google-drive-setup.md)
 - [Troubleshooting](user-guide/troubleshooting.md)
 
-## Developer Guide
+### Developer Guide
 
 - [Architecture](developer-guide/architecture.md)
 - [Adding a New Provider](developer-guide/providers.md)
@@ -35,12 +35,12 @@ pdf-remote-converter convert input.docx output.pdf
 - [Contributing](contributing.md)
 - [Code Style](developer-guide/code-style.md)
 
-## API Reference
+### API Reference
 
 - [High-Level API](reference/api.md)
 - [Provider Protocols](reference/providers.md)
 
-## Documentation
+### Documentation
 
 - [Changelog](changelog.md)
 - [Credits](credits.md)

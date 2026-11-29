@@ -2,9 +2,9 @@
 title: Provider Protocols
 ---
 
-# Provider Protocols
+## Provider Protocols
 
-## `ProviderBackend`
+### `ProviderBackend`
 
 All providers must implement the `ProviderBackend` protocol.
 
@@ -49,7 +49,7 @@ class ProviderBackend(Protocol):
         ...
 ```
 
-## `ConversionResult`
+### `ConversionResult`
 
 ```python
 from dataclasses import dataclass
@@ -63,7 +63,7 @@ class ConversionResult:
     details: str | None = None
 ```
 
-## Provider Implementations
+### Provider Implementations
 
 | Provider | File | Class |
 |----------|------|-------|
@@ -73,7 +73,7 @@ class ConversionResult:
 | Google Drive | `providers/google_drive.py` | `GoogleDriveProvider` |
 | Zamzar | `providers/zamzar.py` | `ZamzarProvider` |
 
-## Related
+### Related
 
 - [High-Level API](api.md) - Main `Converter` class.
 - [Adding a New Provider](../developer-guide/providers.md) - How to implement the protocol.

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from unittest import mock
 
 import httpx
@@ -70,6 +70,16 @@ def test_is_healthy_false_without_credentials(tmp_path: Path) -> None:
     provider = GoogleDriveProvider(credentials_path=creds_path, http_client=DummyClient([]))
     provider._credentials = None
     assert provider.is_healthy() is False
+
+
+def test_auth_headers_without_credentials_raise(tmp_path: Path) -> None:
+    """Ensure requesting auth headers without credentials raises an error."""
+    creds_path = _write_sa_credentials(tmp_path)
+    provider = GoogleDriveProvider(credentials_path=creds_path, http_client=DummyClient([]))
+    provider._credentials = None
+
+    with pytest.raises(AuthenticationError, match="credentials are not loaded"):
+        provider._get_auth_headers()
 
 
 def test_all_supported_formats_have_mime_type() -> None:
@@ -402,7 +412,7 @@ def test_token_refresh_on_expired(tmp_path: Path) -> None:
 
     fake = _FakeCredentials()
     fake.valid = False
-    provider._credentials = fake
+    provider._credentials = cast("service_account.Credentials", fake)
 
     headers = provider._get_auth_headers()
     assert headers["Authorization"] == "Bearer refreshed-token"
@@ -422,7 +432,7 @@ def test_token_refresh_failure(tmp_path: Path) -> None:
 
     creds_path = _write_sa_credentials(tmp_path)
     provider = GoogleDriveProvider(credentials_path=creds_path, http_client=DummyClient([]))
-    provider._credentials = _FailingCredentials()
+    provider._credentials = cast("service_account.Credentials", _FailingCredentials())
 
     with pytest.raises(AuthenticationError, match="Failed to refresh"):
         provider._get_auth_headers()
@@ -494,7 +504,7 @@ def _make_provider(tmp_path: Path, responses: list[httpx.Response] | None = None
     creds_path = _write_sa_credentials(tmp_path)
     client = DummyClient(responses or [])
     provider = GoogleDriveProvider(credentials_path=creds_path, http_client=client)
-    provider._credentials = _FakeCredentials()
+    provider._credentials = cast("service_account.Credentials", _FakeCredentials())
     return provider
 
 

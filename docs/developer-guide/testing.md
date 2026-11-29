@@ -2,48 +2,48 @@
 title: Testing
 ---
 
-# Testing
+## Testing
 
-## Test Guidelines
+### Test Guidelines
 
 - **Coverage**: 100% test coverage is required (`fail_under = 100` in `[tool.coverage.report]` in `pyproject.toml`).
 - **Framework**: Use `pytest`.
 - **Fixtures**: Leverage `tests/conftest.py` for common fixtures.
 - **Mocking**: Use `pytest.Monkeypatch` for environment variables and `pytest.LogCaptureFixture` for logs.
 
-## Running Tests
+### Running Tests
 
 The project runs its tasks through [mise](https://mise.jdx.dev/): `mise test` is
 `pytest` with coverage, `mise all` runs the full quality gate.
 
-### Run All Tests
+#### Run All Tests
 
 ```bash
 mise test
 # or: uv run pytest tests/ -v
 ```
 
-### Run a Single Test File
+#### Run a Single Test File
 
 ```bash
 uv run pytest tests/test_config.py -v
 ```
 
-### Run a Single Test Function
+#### Run a Single Test Function
 
 ```bash
 uv run pytest tests/test_config.py::test_adobe_requires_both_credentials -v
 ```
 
-### Run Tests with Coverage
+#### Run Tests with Coverage
 
 ```bash
 uv run pytest tests/ -v --cov=pdf_remote_converter --cov-report=term-missing
 ```
 
-## Writing Tests
+### Writing Tests
 
-### Example Test
+#### Example Test
 
 ```python
 import pytest
@@ -55,7 +55,7 @@ def test_cloudconvert_provider_quota():
     assert provider.quota_remaining == 10
 ```
 
-### Mocking Environment Variables
+#### Mocking Environment Variables
 
 ```python
 import os
@@ -69,7 +69,7 @@ def test_config_loading(monkeypatch):
     assert config.cloudconvert_api_key == "test_key"
 ```
 
-### Testing Logs
+#### Testing Logs
 
 ```python
 import logging
@@ -81,7 +81,7 @@ def test_logging(caplog):
         assert "Test log" in caplog.text
 ```
 
-## Related
+### Related
 
 - [Code Style](code-style.md) - Coding conventions and standards.
 - [Contributing](contributing.md) - How to submit your changes.

@@ -5,7 +5,7 @@ from __future__ import annotations
 import zipfile
 from collections.abc import Callable
 from contextlib import redirect_stderr, redirect_stdout
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from io import StringIO
 from pathlib import Path
 
@@ -38,14 +38,11 @@ class MockProvider:
     """Simple mock provider for test usage."""
 
     name: str = "mock"
-    supported_formats: set[str] | None = None
+    supported_formats: set[str] = field(default_factory=lambda: {"docx", "xlsx", "pptx"})
     monthly_quota: int = 100
     quota_remaining: int = 100
-
-    def __post_init__(self) -> None:
-        """Apply default supported formats."""
-        if self.supported_formats is None:
-            self.supported_formats = {"docx", "xlsx", "pptx"}
+    poll_timeout: int = 120
+    http_client: httpx.Client = field(default_factory=httpx.Client)
 
     def convert(self, input_path: Path, output_path: Path) -> ConversionResult:
         """Simulate a conversion by creating an output file."""

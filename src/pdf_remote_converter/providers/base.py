@@ -5,12 +5,17 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Protocol
 
+import httpx
+
 from pdf_remote_converter.exceptions import FileTooLargeError, InvalidFormatError
 from pdf_remote_converter.providers.models import ConversionResult
 
 
 class ProviderBackend(Protocol):
     """Protocol for conversion providers."""
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        """Accept the provider-specific constructor arguments."""
 
     @property
     def name(self) -> str:
@@ -37,6 +42,10 @@ class ProviderBackend(Protocol):
 
     def is_healthy(self) -> bool:
         """Return whether the provider is available and configured."""
+
+    # Mutable state the router sets before a conversion run.
+    http_client: httpx.Client
+    poll_timeout: int
 
 
 class AbstractProvider:

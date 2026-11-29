@@ -21,4 +21,4 @@ include_format_tasks: True
 include_lint_tasks: True
 include_quality_tasks: True
 include_mcp_tasks: True
-feature_groups: codebase,dev,docs,general,slop,coding,tracking
+feature_groups: codebase,docs,tracking

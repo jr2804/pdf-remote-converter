@@ -74,7 +74,7 @@ class GoogleDriveProvider(AbstractProvider):
         self.quota_remaining = 0
         self.name = "google_drive"
         self.poll_timeout = poll_timeout
-        self._credentials = self._load_credentials(credentials_path)
+        self._credentials: service_account.Credentials | None = self._load_credentials(credentials_path)
 
     def is_healthy(self) -> bool:
         """Return True when credentials are loaded and valid."""
@@ -82,6 +82,9 @@ class GoogleDriveProvider(AbstractProvider):
 
     def _get_auth_headers(self) -> dict[str, str]:
         """Return Authorization headers with a fresh access token."""
+        if self._credentials is None:
+            msg = "Google Drive credentials are not loaded."
+            raise AuthenticationError(msg)
         if not self._credentials.valid:
             try:
                 self._credentials.refresh(GoogleRequest())

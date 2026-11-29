@@ -2,11 +2,11 @@
 title: Contributing
 ---
 
-# Contributing
+## Contributing
 
 Contributions are welcome! Here's how you can help.
 
-## Development Setup
+### Development Setup
 
 ```bash
 # Clone the repository
@@ -20,13 +20,13 @@ uv sync --dev
 mise install
 ```
 
-## Running Tests
+### Running Tests
 
 ```bash
 mise test
 ```
 
-## Code Quality
+### Code Quality
 
 ```bash
 # Lint and format
@@ -37,7 +37,7 @@ mise format
 mise type-check
 ```
 
-## Pull Requests
+### Pull Requests
 
 1. Fork the repository
 1. Create a feature branch (`git checkout -b feature/amazing-feature`)
@@ -45,14 +45,14 @@ mise type-check
 1. Push to the branch (`git push origin feature/amazing-feature`)
 1. Open a Pull Request
 
-## Code Style
+### Code Style
 
 Please follow our [Code Style Guide](code-style.md) for all contributions.
 
-## Testing
+### Testing
 
 Ensure 100% test coverage. See our [Testing Guide](testing.md) for details.
 
-## Documentation
+### Documentation
 
 Update documentation as needed. See the [Developer Guide](../index.md) for structure.

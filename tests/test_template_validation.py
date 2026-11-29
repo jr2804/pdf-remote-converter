@@ -38,8 +38,8 @@ def test_pyproject_toml_structure() -> None:
         msg = "Version should be static (CalVer), not dynamic"
         raise AssertionError(msg)
     version = content["project"].get("version", "")
-    if not re.fullmatch(r"\d{4}\.\d{2}\.\d{2}", version):
-        msg = f"Version should be a CalVer date (YYYY.MM.DD), got: {version}"
+    if not re.fullmatch(r"\d{4}\.\d{2}\.\d+", version):
+        msg = f"Version should be a CalVer date (YYYY.MM.N), got: {version}"
         raise AssertionError(msg)
     if "description" not in content["project"]:
         msg = "Missing project description"

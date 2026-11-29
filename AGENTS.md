@@ -101,10 +101,14 @@ _Always-injected_ — keep minimal. Everything else → `.agents/` files.
    Authentication errors, invalid formats, and oversized files must **not** fail over — they raise immediately.
 4. **Coverage is 100% and is genuinely enforced** via `[tool.coverage.report] fail_under = 100` in
    `pyproject.toml`. There is no `[tool.pytest-cov]` section — pytest-cov does not read it.
-5. **Version is static CalVer** (`YYYY.MM.DD`) in `pyproject.toml`; release tags are `v<YYYY.MM.DD>`.
+5. **Version is static CalVer** (`YYYY.MM.N`) in `pyproject.toml`; release tags are `v<YYYY.MM.N>`.
    The release workflow derives the tag from `uv version --short`, which fails on dynamic versions.
-6. **`hishel` must stay `<2.0.0`.** The code imports `hishel.httpx.SyncCacheClient`, `hishel.SpecificationPolicy`,
-   `hishel.CacheOptions`, and `hishel.SyncSqliteStorage`; those names were renamed in hishel 2.x.
+6. **`hishel` is on the 2.x API.** The code imports `hishel.httpx.CacheClient`, `hishel.CacheOptions`,
+   and `hishel.SqliteStorage`; the 1.x names (`SyncCacheClient`, `SpecificationPolicy`, `SyncSqliteStorage`) are gone.
+   Cache status lives in the `caching` response extension (`{"from_cache": bool, ...}`) — read it with
+   `pdf_remote_converter.http.is_from_cache`, never `response.extensions["from_cache"]`.
+   The client runs in RFC 9111 mode, so GET responses are served from cache but POST responses are
+   written through to the origin and never served from cache.
 7. **GitHub is the primary remote** (`github.com/jr2804/pdf-remote-converter`). The 3GPP Forge
    (`forge.3gpp.org/rep/reimes/pdf-remote-converter`) is a **read-only mirror** synced by CI — never push to it by hand.
 8. **Quality gates run through mise**: `mise lint`, `mise spell`, `mise typecheck`, `mise test`, `mise all`.

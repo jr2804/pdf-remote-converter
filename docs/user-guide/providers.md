@@ -2,11 +2,11 @@
 title: Supported Providers
 ---
 
-# Supported Providers
+## Supported Providers
 
 PDF Remote Converter supports multiple cloud API providers for document conversion. The tool automatically falls back to the next provider if one fails.
 
-## Provider Preference Order
+### Provider Preference Order
 
 | Provider | Free Tier | Notes |
 |----------|-----------|-------|
@@ -16,7 +16,7 @@ PDF Remote Converter supports multiple cloud API providers for document conversi
 | Google Drive | Unlimited | Requires service account JSON. See [Google Drive Setup](google-drive-setup.md). |
 | Zamzar | 100/month | 1MB file size limit. |
 
-## Failover Behavior
+### Failover Behavior
 
 Automatic failover occurs on:
 
@@ -30,7 +30,7 @@ No failover occurs on:
 - Invalid file format.
 - File too large.
 
-## Related
+### Related
 
 - [Configuration](configuration.md) - Setting up provider API keys.
 - [Troubleshooting](troubleshooting.md) - Common provider issues.
