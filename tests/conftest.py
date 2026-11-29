@@ -92,6 +92,35 @@ def isolated_user_config(tmp_path_factory: pytest.TempPathFactory, monkeypatch: 
     return config_home
 
 
+PROVIDER_ENV_VARS = (
+    "CLOUDCONVERT_API_KEY",
+    "ADOBE_CLIENT_ID",
+    "ADOBE_CLIENT_SECRET",
+    "APYHUB_API_KEY",
+    "ZAMZAR_API_KEY",
+    "GOOGLE_DRIVE_CREDENTIALS",
+    "PDF_REMOTE_CONVERTER_API_KEY",
+    "PDF_REMOTE_CONVERTER_LIBREOFFICE_URL",
+    "PDF_REMOTE_CONVERTER_CACHE_DIR",
+    "PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER",
+    "PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN",
+    "PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX",
+)
+
+
+@pytest.fixture(autouse=True)
+def clean_provider_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Remove the provider configuration of the machine from the environment.
+
+    The suite must not depend on what the developer has configured: the
+    credentials of a live backend live in the environment of the machine (see
+    `mise.local.toml`), and a unit test must not see them. Tests that need a
+    value set it themselves with `monkeypatch.setenv`.
+    """
+    for name in PROVIDER_ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture(scope="session")
 def data_dir() -> Path:
     """Return the path to the test data directory."""

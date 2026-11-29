@@ -34,6 +34,9 @@ nul
 *.env
 uv.lock
 
+# Local machine configuration and credentials
+mise.local.toml
+
 # Dev tools/MCP server data/dirs
 /.config/chunkhound/db
 .sisyphus

@@ -41,6 +41,28 @@ uv run pytest tests/test_config.py::test_adobe_requires_both_credentials -v
 uv run pytest tests/ -v --cov=pdf_remote_converter --cov-report=term-missing
 ```
 
+#### Run the Live Backends
+
+The tests that talk to a real service are marked `integration`. They need the
+credentials of the provider they call, which are read from the environment.
+Put them in `mise.local.toml`, the local configuration file of the repository:
+it is gitignored, and mise exports its `[env]` variables into every task, so
+the tests see them.
+
+```toml
+# mise.local.toml
+[env]
+CLOUDCONVERT_API_KEY = "your_api_key"
+ZAMZAR_API_KEY = "your_api_key"
+```
+
+```bash
+mise exec -- uv run pytest -m integration -v
+```
+
+The file ships with every variable of the project in it, empty; an empty key
+counts as "not configured", so the providers without credentials are skipped.
+
 ### Writing Tests
 
 #### Example Test
