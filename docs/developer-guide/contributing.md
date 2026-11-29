@@ -34,7 +34,7 @@ mise lint
 mise format
 
 # Type check
-mise type-check
+mise typecheck
 ```
 
 ### Pull Requests
