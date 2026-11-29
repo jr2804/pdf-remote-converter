@@ -19,8 +19,14 @@ from argparse import ArgumentParser
 from pathlib import Path
 
 DEFAULT_API_BASE = "https://api.cohere.com/v2"
-DEFAULT_MODEL = "command-a-plus-05-2026"
+# Command A (not A+): A+ is a reasoning model and spends tens of thousands of
+# reasoning tokens on this prompt, which overruns the output limit and the
+# request timeout. Command A answers the same prompt in seconds.
+DEFAULT_MODEL = "command-a-03-2025"
 MAX_LOG_CHARS = 12000
+# Bound the answer so a runaway generation cannot hit the model's output cap
+# (and with it the request timeout) before the notes are usable.
+MAX_OUTPUT_TOKENS = 2000
 RETRY_STATUSES = {429, 500, 502, 503, 504}
 # Git trailers ("Co-Authored-By:", "Signed-off-by:", ...) are metadata, not changes.
 TRAILER_KEYS = frozenset(
@@ -128,6 +134,7 @@ def draft_notes(log: str, *, api_key: str, api_base: str, model: str) -> str:
     body = {
         "model": model,
         "temperature": 0.2,
+        "max_tokens": MAX_OUTPUT_TOKENS,
         "stream": False,
         "messages": [
             {"role": "system", "content": PROMPT},
