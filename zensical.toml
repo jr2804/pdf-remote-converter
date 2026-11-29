@@ -26,6 +26,7 @@ nav = [
     { "Adding a new provider" = "developer-guide/providers.md" },
     { "Testing" = "developer-guide/testing.md" },
     { "Code style" = "developer-guide/code-style.md" },
+    { "Releases" = "developer-guide/releases.md" },
   ] },
   { "API reference" = [
     { "High-level API" = "reference/api.md" },

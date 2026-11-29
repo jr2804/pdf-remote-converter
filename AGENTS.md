@@ -115,11 +115,16 @@ _Always-injected_ — keep minimal. Everything else → `.agents/` files.
    `scripts/release_notes.py` reads `COHERE_API_KEY` (secret), `COHERE_API_BASE` and `COHERE_MODEL`
    (repo variables). The step is `continue-on-error`: if it fails, the release falls back to
    GitHub-generated notes, so a missing key never blocks a release.
-9. **Quality gates run through mise**: `mise lint`, `mise spell`, `mise typecheck`, `mise test`, `mise all`.
-   `mise format` (ruff + pyreorder) and `mise format-md` (rumdl) rewrite files; run them before committing.
-10. **Environment variables are the only configuration surface.** Changing a variable name is a breaking change —
+9. **The PyPI publisher is registered without an environment.** The `pypi` job runs with
+   `environment: pypi`, but PyPI only checks the environment claim when the publisher names one,
+   so an empty publisher accepts the job as it is. Keep `environment: pypi` in the workflow — it
+   works today and would keep working if the publisher is later tightened. The full release
+   setup is documented in [Releases](docs/developer-guide/releases.md).
+10. **Quality gates run through mise**: `mise lint`, `mise spell`, `mise typecheck`, `mise test`, `mise all`.
+    `mise format` (ruff + pyreorder) and `mise format-md` (rumdl) rewrite files; run them before committing.
+11. **Environment variables are the only configuration surface.** Changing a variable name is a breaking change —
     see `docs/user-guide/configuration.md` and the table in `README.md`.
-11. **This project is generated from the `copier-uv-plus` template.** `.copier-answers.yml` is copier-owned:
+12. **This project is generated from the `copier-uv-plus` template.** `.copier-answers.yml` is copier-owned:
     never edit it by hand, and never hand-write template files — change the template and run `copier update`.
 
 ## Child DOX Index
