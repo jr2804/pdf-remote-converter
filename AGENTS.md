@@ -126,6 +126,9 @@ _Always-injected_ — keep minimal. Everything else → `.agents/` files.
    setup is documented in [Releases](docs/developer-guide/releases.md).
 10. **Quality gates run through mise**: `mise lint`, `mise spell`, `mise typecheck`, `mise test`, `mise all`.
     `mise format` (ruff + pyreorder) and `mise format-md` (rumdl) rewrite files; run them before committing.
+    `mise check-wheels` proves that the dependency set resolves from wheels for every target of the CI
+    matrix; run it after every change to the dependencies, because the CI installs the newest set on
+    every run and a release without wheels breaks the install with a source build.
 11. **Quota queries must bypass the HTTP cache.** A cached balance is a stale balance: every provider
     `get_quota()` sends its request with `extensions=cache_bypass()`. The `quota` CLI command and
     `query_quota()` in `src/pdf_remote_converter/quota.py` are the only supported way to ask a provider for

@@ -29,6 +29,7 @@ within the month: releases are cut automatically from `main`, and the Git tag is
 - `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN` and `PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX` environment variables for configurable timeout range
 - `APYHUB_API_KEY` environment variable for ApyHub authentication
 - Initial project structure from [copier-uv-plus](https://codeberg.org/jr2804/copier-uv-plus)
+- `mise check-wheels` task that resolves the dependency set from wheels for every target of the CI matrix and names the packages that would need a source build
 
 #### Changed
 
@@ -40,10 +41,11 @@ within the month: releases are cut automatically from `main`, and the Git tag is
 - The GitHub repository is now the primary remote; the 3GPP Forge repository is a read-only mirror
 - Releases are published to PyPI via trusted publishing and mirrored to the 3GPP Forge
 - Versioning switched from Git-tag-derived to static CalVer (`YYYY.MM.N`)
+- The `lxml` constraint moved to `<6.2.2`: version 6.2.1 was published without wheels for CPython 3.15 and for Windows on CPython 3.14, and upstream added them a day later
 
 #### Fixed
 
-- CI installs no longer fall back to a source build of `lxml`: the version is constrained to `<6.2.1`, because 6.2.1 ships no wheels for CPython 3.15 and no usable wheel for Windows on CPython 3.14
+- CI installs no longer fall back to a source build of `lxml`: the version is constrained in `[tool.uv] constraint-dependencies`, because a release without wheels for the newest CPython ABI makes uv build from source, which needs libxml2 headers the runners do not have
 
 #### Removed
 

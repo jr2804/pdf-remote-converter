@@ -1,0 +1,3 @@
+[tasks.check-wheels]
+description = "Check that the dependency set resolves from wheels for every CI target"
+run = "uv run --no-project .config/mise/scripts/check_wheels.py"

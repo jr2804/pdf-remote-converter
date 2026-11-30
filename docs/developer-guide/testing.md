@@ -64,6 +64,23 @@ Only the variables that are listed are exported, so keep the providers you do
 not use out of the file: an empty value counts as "set" and would shadow the
 configuration file.
 
+### Dependency Wheels
+
+The CI matrix installs the newest dependency set on every run, so a release
+that ships no wheels for the newest CPython ABI breaks the install: uv falls
+back to a source build, which needs libxml2 headers the runners do not have.
+`mise check-wheels` resolves the dependency set from wheels only for every
+target of the matrix and names the packages that would need a source build.
+
+```bash
+mise check-wheels
+```
+
+Run it after every change to the dependencies. A package that fails the check
+is held back in `[tool.uv] constraint-dependencies` in `pyproject.toml` until
+an upstream release ships the missing wheels; the ceiling is the last version
+with wheels for every target.
+
 ### Writing Tests
 
 #### Example Test
