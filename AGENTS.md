@@ -134,8 +134,8 @@ _Always-injected_ — keep minimal. Everything else → `.agents/` files.
     `query_quota()` in `src/pdf_remote_converter/quota.py` are the only supported way to ask a provider for
     its allowance — the full provider matrix is in `docs/user-guide/quota.md`.
 12. **Configuration precedence is fixed: environment > project layers > user file > system file > SecretSpec store**
-    (`load_settings` in `src/pdf_remote_converter/settings.py`; layer discovery in `configfiles.py` via the pinned
-    `config-hierarchy` git source in `pyproject.toml`; parsing in `userconfig.py`, where `[secrets]` is read from the
+    (`load_settings` in `src/pdf_remote_converter/settings.py`; layer discovery in `configfiles.py` via
+    `config-hierarchy` >= 2026.12.4; parsing in `userconfig.py`, where `[secrets]` is read from the
     user file only). Changing a variable name is a breaking change — see `docs/user-guide/configuration.md` and the
     table in `README.md`. Credentials are never written to a config file, never printed by `config list`, and new ones
     must be added to `SECRET_FIELDS` **and** `secretspec.toml`.
