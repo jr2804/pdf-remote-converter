@@ -192,7 +192,10 @@ expose no usage endpoint, so their free-tier limit is shown instead. See
 
 Credentials can come from environment variables, from `pdf-remote-converter config set`
 (stored through [SecretSpec](https://secretspec.dev/), never in plain text), or
-from a per-user configuration file that also sets the provider fallback chain:
+from configuration files that also set the provider fallback chain. Project
+files (`pdf-remote-converter.toml` in the working directory and its parents)
+override the per-user file, which overrides `/etc/pdf-remote-converter/config.toml`;
+environment variables win over every file:
 
 ```bash
 pdf-remote-converter config set CLOUDCONVERT_API_KEY            # prompted, without echo

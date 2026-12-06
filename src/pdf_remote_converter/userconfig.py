@@ -1,9 +1,14 @@
 """The per-user configuration file and the secrets it points at.
 
-The configuration file lives in ``~/.config/pdf-remote-converter/config.toml``
+The user configuration file lives in ``~/.config/pdf-remote-converter/config.toml``
 and holds two things: the fallback chain of providers, and where the
 credentials come from. The credentials themselves are stored by SecretSpec, so
 they never have to sit in the configuration file in plain text.
+
+Reading goes through the layered hierarchy (see :mod:`pdf_remote_converter.configfiles`):
+project files in the working directory and its parents win over the user file,
+which wins over the machine-wide file. The ``[secrets]`` table is read from the
+user file only.
 """
 
 from __future__ import annotations
@@ -11,18 +16,20 @@ from __future__ import annotations
 import logging
 import os
 import tomllib
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import secretspec
 import tomlkit
+from config_hierarchy.loading import Overlay
 
+from pdf_remote_converter import configfiles
+from pdf_remote_converter.configfiles import CONFIG_DIR_NAME, config_dir, config_path
 from pdf_remote_converter.exceptions import ConfigurationError
 from pdf_remote_converter.providers import PROVIDER_NAMES
 
-CONFIG_DIR_NAME = "pdf-remote-converter"
-CONFIG_FILE_NAME = "config.toml"
 SECRET_STORE_DIR_NAME = "secrets"
 PROVIDER_PREFERENCE_KEY = "provider_preference"
 SETTINGS_TABLE = "settings"
@@ -231,49 +238,135 @@ def declared_secrets(config: UserConfig | None = None) -> dict[str, dict[str, An
 def load_config(path: Path | None = None) -> UserConfig:
     """Return the parsed user configuration.
 
+    Without an explicit path the configuration is read through the layered
+    hierarchy: project files in the working directory and its parents, then
+    the user file, then the machine-wide file, with the closest match winning.
+    The ``[secrets]`` table is an exception: it is read from the user file
+    only, because the secret-store wiring must not change with the directory
+    the application runs from.
+
     Args:
-        path: The configuration file to read. The default location is used
-            when omitted.
+        path: The configuration file to read. Passing a path reads exactly
+            that file; the default location is used when omitted.
 
     Returns:
-        The configuration. A file that does not exist yields the defaults.
+        The configuration. No file at all yields the defaults.
 
     Raises:
-        ConfigurationError: When the file cannot be read or holds invalid values.
+        ConfigurationError: When a file cannot be read or holds invalid values.
     """
-    resolved = path or config_path()
+    if path is not None:
+        return _load_single(path)
+    return _load_layered()
+
+
+def _load_single(resolved: Path) -> UserConfig:
+    """Read one configuration file, ignoring the hierarchy."""
     if not resolved.exists():
         return UserConfig(path=resolved)
 
     data = _read_toml(resolved)
     settings = _read_table(data, SETTINGS_TABLE, resolved)
     secrets = _read_table(data, SECRETS_TABLE, resolved)
+    return _build(resolved, data.get(PROVIDER_PREFERENCE_KEY), settings, secrets, resolved)
 
-    provider = _read_string(secrets, "provider", resolved)
-    providers = _read_string_list(secrets, "providers", resolved)
+
+def _load_layered() -> UserConfig:
+    """Read the layered configuration hierarchy."""
+    user_path = config_path()
+    files = configfiles.discovered_files()
+    if not files:
+        return UserConfig(path=user_path)
+
+    merged = configfiles.read_layers(files)
+    overlay = merged.overlay()
+    _log_layer_conflicts(overlay)
+
+    data = overlay.data
+    settings_path = _origin(overlay, SETTINGS_TABLE, user_path)
+    settings = _read_table(data, SETTINGS_TABLE, settings_path)
+
+    # The secret-store wiring comes from the user layer only: which store the
+    # credentials live in must not depend on the project directory.
+    secrets: dict[str, Any] = {}
+    if user_path.exists():
+        user_data = _read_toml(user_path)
+        secrets = _read_table(user_data, SECRETS_TABLE, user_path)
+
+    return _build(user_path, data.get(PROVIDER_PREFERENCE_KEY), settings, secrets, _origin(overlay, PROVIDER_PREFERENCE_KEY, user_path))
+
+
+def _build(
+    path: Path,
+    preference: object,
+    settings: dict[str, Any],
+    secrets: dict[str, Any],
+    origin: Path,
+) -> UserConfig:
+    """Validate the raw configuration pieces into a :class:`UserConfig`."""
+    provider = _read_string(secrets, "provider", origin)
+    providers = _read_string_list(secrets, "providers", origin)
     if provider and providers:
-        msg = f"Set either 'provider' or 'providers' in [{SECRETS_TABLE}] of {resolved}, not both."
+        msg = f"Set either 'provider' or 'providers' in [{SECRETS_TABLE}] of {origin}, not both."
         raise ConfigurationError(msg)
 
-    profile = _read_string(secrets, "profile", resolved) or DEFAULT_PROFILE
-    reason = _read_string(secrets, "reason", resolved) or DEFAULT_RESOLUTION_REASON
-    spec = _read_string(secrets, "spec", resolved)
+    profile = _read_string(secrets, "profile", origin) or DEFAULT_PROFILE
+    reason = _read_string(secrets, "reason", origin) or DEFAULT_RESOLUTION_REASON
+    spec = _read_string(secrets, "spec", origin)
+    spec_path = _resolve_spec(spec, path)
 
     return UserConfig(
-        path=resolved,
-        provider_preference=_parse_provider_preference(data.get(PROVIDER_PREFERENCE_KEY), resolved),
+        path=path,
+        provider_preference=_parse_provider_preference(preference, origin),
         settings=settings,
         secret_provider=provider,
         secret_providers=providers,
         secret_profile=profile,
-        secret_spec=Path(spec).expanduser() if spec else None,
+        secret_spec=spec_path,
         secret_reason=reason,
     )
 
 
-def config_path() -> Path:
-    """Return the path of the user configuration file."""
-    return config_dir() / CONFIG_FILE_NAME
+def _resolve_spec(spec: str | None, config_file: Path) -> Path | None:
+    """Resolve the SecretSpec specification against the file that declares it.
+
+    A relative ``spec`` is resolved against the directory of the configuration
+    file that declares it, so the specification moves with its configuration
+    instead of with the working directory.
+    """
+    if not spec:
+        return None
+    candidate = Path(spec).expanduser()
+    if not candidate.is_absolute():
+        candidate = config_file.parent / candidate
+    return candidate
+
+
+def _origin(overlay: Overlay, key: str, fallback: Path) -> Path:
+    """Return the file that set ``key`` (or a key under it), for error messages."""
+    for setting in overlay.settings:
+        if setting.key == key or setting.key.startswith(f"{key}."):
+            return setting.path
+    return fallback
+
+
+def _log_layer_conflicts(overlay: Overlay) -> None:
+    """Report the layers that both set settings, at verbose-log level."""
+    contributors: list[Path] = []
+    for setting in overlay.settings:
+        if not setting.key.startswith(f"{SETTINGS_TABLE}."):
+            continue
+        if setting.path not in contributors:
+            contributors.append(setting.path)
+        for overridden in setting.overridden:
+            if overridden.path not in contributors:
+                contributors.append(overridden.path)
+    if len(contributors) > 1:
+        logger.debug(
+            "The [%s] table is set by several layers, the closest match wins: %s",
+            SETTINGS_TABLE,
+            " -> ".join(str(path) for path in contributors),
+        )
 
 
 def update_config(
@@ -303,8 +396,19 @@ def update_config(
         for key, value in values.items():
             table[key] = value
 
+    _write_atomically(path, tomlkit.dumps(document))
+
+
+def _write_atomically(path: Path, text: str) -> None:
+    """Write a file through a temporary sibling, so readers never see a torn file."""
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(tomlkit.dumps(document), encoding="utf-8")
+    temporary = path.with_name(f"{path.name}.tmp")
+    try:
+        temporary.write_text(text, encoding="utf-8")
+        os.replace(temporary, path)
+    except OSError:
+        temporary.unlink(missing_ok=True)
+        raise
 
 
 def _inline_spec(config: UserConfig) -> dict[str, Any]:
@@ -357,16 +461,6 @@ def default_secret_providers() -> list[str]:
 def secret_store_path() -> Path:
     """Return the directory the credentials are stored in by default."""
     return config_dir() / SECRET_STORE_DIR_NAME
-
-
-def config_dir() -> Path:
-    """Return the directory holding the user configuration.
-
-    ``XDG_CONFIG_HOME`` replaces ``~/.config`` when it is set.
-    """
-    xdg_config_home = os.environ.get("XDG_CONFIG_HOME")
-    base = Path(xdg_config_home).expanduser() if xdg_config_home else Path.home() / ".config"
-    return base / CONFIG_DIR_NAME
 
 
 def _secret_store_path(config: UserConfig, provider: str, name: str) -> Path:
@@ -446,7 +540,7 @@ def _read_toml(path: Path) -> dict[str, Any]:
     return data
 
 
-def _read_table(data: dict[str, Any], name: str, path: Path) -> dict[str, Any]:
+def _read_table(data: Mapping[str, Any], name: str, path: Path) -> dict[str, Any]:
     """Return a table from the parsed configuration, or an empty one."""
     table = data.get(name)
     if table is None:

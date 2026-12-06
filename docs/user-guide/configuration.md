@@ -4,13 +4,26 @@ title: Configuration
 
 ## Configuration
 
-PDF Remote Converter reads its configuration from three places. A value from
+PDF Remote Converter reads its configuration from several places. A value from
 a higher place wins over the same value from a lower one:
 
 1. **Environment variables** — set in your shell or a `.env` file.
-2. **The user configuration file** — `~/.config/pdf-remote-converter/config.toml` (or
+2. **Project configuration files** — `pdf-remote-converter.toml` and
+   `.config/pdf-remote-converter/config.toml` in the working directory and every parent directory
+   (the closest match wins; `*.local.toml` variants over the shared files; `conf.d/*.toml` drop-ins).
+3. **The user configuration file** — `~/.config/pdf-remote-converter/config.toml` (or
    `$XDG_CONFIG_HOME/pdf-remote-converter/config.toml`), holding the provider fallback chain and the non-secret parameters.
-3. **The secret store** — the credentials, managed through [SecretSpec](https://github.com/ahmetkidav/secretspec) and stored outside the configuration file.
+4. **The system configuration file** — `/etc/pdf-remote-converter/config.toml`.
+5. **The secret store** — the credentials, managed through [SecretSpec](https://github.com/ahmetkidav/secretspec) and stored outside the configuration file.
+
+The layering is discovered with
+[config-hierarchy](https://github.com/jr2804/config-hierarchy). The `[settings]`
+tables of all layers are merged key by key: a project layer overrides only the
+keys it sets, everything else is inherited from the layers below it. The
+`[secrets]` table is the exception: it is read from the user file only, so the
+secret-store wiring cannot change with the directory you run from. A relative
+`[secrets] spec` path resolves against the directory of the configuration file
+that declares it.
 
 ### User Configuration File
 
@@ -63,7 +76,7 @@ says where the store is.
 ### The `config` Command
 
 ```bash
-pdf-remote-converter config path                          # print the configuration file path
+pdf-remote-converter config path                          # print the user file path, then every project layer
 pdf-remote-converter config list                          # show every value; secrets show as (set)
 pdf-remote-converter config get provider_preference       # print one value
 pdf-remote-converter config set provider_preference "zamzar, cloudconvert"   # reorder the fallback chain
@@ -76,8 +89,10 @@ Leave the value out to be prompted for it without echo; prefer that for
 credentials, since a value on the command line lands in the shell history.
 `config set` accepts the credential names and the lower-case setting names. A
 credential is written to the secret store, never to the configuration file; the
-file store is the only provider the command can write to. An environment
-variable with the same name still wins over a stored credential.
+file store is the only provider the command can write to. Values written by
+`config set` always land in the user configuration file, never in a project
+layer. An environment variable with the same name still wins over a stored
+credential.
 
 ### Python API
 

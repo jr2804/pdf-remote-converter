@@ -45,6 +45,11 @@ dev = [
     "markdown-exec>=1.8",
     "markdown-callouts>=0.4",
     "ghp-import>=2.1",
+    # Interim: pinned via [tool.uv.sources] to the upstream commit with the
+    # XDG-aware for_app() and writable_location() (jr2804/config-hierarchy#5,
+    # #6). Move to [project] dependencies with a version floor when the next
+    # PyPI release lands.
+    "config-hierarchy",
 ]
 
 [project.scripts]
@@ -67,6 +72,15 @@ build-backend = "hatchling.build"
 # wheels for every target of the matrix -- move it only after
 # `mise check-wheels` proves the wheels are there.
 constraint-dependencies = ["lxml<6.2.2"]
+
+[tool.uv.sources]
+# The XDG-aware for_app() and writable_location() shipped upstream only after
+# the 2026.12.3 PyPI release (jr2804/config-hierarchy#5 and #6, both closed as
+# Done on 2026-12-06). Pin the library to the commit that has them until the
+# next PyPI release, then: move the dependency from the dev group into
+# [project] dependencies with the released version floor and delete this
+# source. The git pin is uv-local and never reaches the published metadata.
+config-hierarchy = { git = "https://github.com/jr2804/config-hierarchy", rev = "abf05470ce28a53135c2efd52986252d5b65d7d3" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

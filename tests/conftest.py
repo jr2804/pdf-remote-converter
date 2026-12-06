@@ -17,6 +17,21 @@ from pdf_remote_converter.cli.app import app
 from pdf_remote_converter.config import ProviderSettings
 from pdf_remote_converter.providers.models import ConversionResult, QuotaInfo
 
+PROVIDER_ENV_VARS = (
+    "CLOUDCONVERT_API_KEY",
+    "ADOBE_CLIENT_ID",
+    "ADOBE_CLIENT_SECRET",
+    "APYHUB_API_KEY",
+    "ZAMZAR_API_KEY",
+    "GOOGLE_DRIVE_CREDENTIALS",
+    "PDF_REMOTE_CONVERTER_API_KEY",
+    "PDF_REMOTE_CONVERTER_LIBREOFFICE_URL",
+    "PDF_REMOTE_CONVERTER_CACHE_DIR",
+    "PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER",
+    "PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN",
+    "PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX",
+)
+
 _test_dir = Path(__file__).parent
 
 
@@ -90,22 +105,6 @@ def isolated_user_config(tmp_path_factory: pytest.TempPathFactory, monkeypatch: 
     config_home = tmp_path_factory.mktemp("xdg-config")
     monkeypatch.setenv("XDG_CONFIG_HOME", str(config_home))
     return config_home
-
-
-PROVIDER_ENV_VARS = (
-    "CLOUDCONVERT_API_KEY",
-    "ADOBE_CLIENT_ID",
-    "ADOBE_CLIENT_SECRET",
-    "APYHUB_API_KEY",
-    "ZAMZAR_API_KEY",
-    "GOOGLE_DRIVE_CREDENTIALS",
-    "PDF_REMOTE_CONVERTER_API_KEY",
-    "PDF_REMOTE_CONVERTER_LIBREOFFICE_URL",
-    "PDF_REMOTE_CONVERTER_CACHE_DIR",
-    "PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER",
-    "PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MIN",
-    "PDF_REMOTE_CONVERTER_POLL_TIMEOUT_MAX",
-)
 
 
 @pytest.fixture(autouse=True)

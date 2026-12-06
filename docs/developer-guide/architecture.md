@@ -17,8 +17,9 @@ architecture to support multiple cloud API backends with failover and HTTP cachi
 | [`Router`](../reference/api.md) | Provider selection and failover logic. |
 | [`ProviderBackend`](../reference/providers.md) | Protocol for provider implementations. |
 | [`ProviderSettings`](../reference/api.md) | Pydantic settings for environment variables. |
-| `settings.py` | `load_settings()`: environment, then the configuration file, then the secret store. Also the chain and the `config` get/set/list API. |
-| `userconfig.py` | The per-user configuration file (`~/.config/pdf-remote-converter/config.toml`) and the SecretSpec store (`secretspec.toml`). |
+| `settings.py` | `load_settings()`: environment, then the configuration layers, then the secret store. Also the chain and the `config` get/set/list API. |
+| `configfiles.py` | Where the configuration files live (`config_dir()`, `config_path()`) and the layered discovery (`pdf-remote-converter.toml`, `*.local.toml`, `conf.d`, user and system files) through [config-hierarchy](https://github.com/jr2804/config-hierarchy). |
+| `userconfig.py` | The parsed configuration (`load_config()` over the layers) and the SecretSpec store (`secretspec.toml`). |
 | HTTP Client | Hishel-cached `httpx` client for API requests. |
 
 ### Provider Architecture

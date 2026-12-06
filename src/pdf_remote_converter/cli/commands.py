@@ -10,6 +10,7 @@ from pathlib import Path
 
 from pdf_remote_converter.cli import args
 from pdf_remote_converter.cli.render import format_quota_table, quota_to_dict
+from pdf_remote_converter.configfiles import discovered_locations
 from pdf_remote_converter.logging import setup_logging
 from pdf_remote_converter.quota import query_quota
 from pdf_remote_converter.router import (
@@ -157,5 +158,9 @@ def config_list() -> None:
 
 
 def config_path() -> None:
-    """Print the path of the user configuration file."""
+    """Print the configuration files that exist, closest match first."""
     print(str(user_config_path()))
+    locations = discovered_locations()
+    if any(scope != "user" for scope, _ in locations):
+        for scope, path in locations:
+            print(f"{scope}: {path}")

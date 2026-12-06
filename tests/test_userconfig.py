@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from collections.abc import Callable
 from pathlib import Path
@@ -23,6 +24,7 @@ from pdf_remote_converter.settings import (
     set_config_value,
 )
 from pdf_remote_converter.userconfig import (
+    CONFIG_DIR_NAME,
     DEFAULT_PROVIDER_PREFERENCE,
     SECRET_FIELDS,
     UserConfig,
@@ -775,6 +777,161 @@ def test_spec_project_of_an_unreadable_spec(tmp_path: Path) -> None:
     spec = _write_config(tmp_path / "secretspec.toml", "not = [valid\n")
 
     assert _spec_project(spec) == "pdf-remote-converter"
+
+
+def test_load_config_layered_merges_the_layers(project_layer: Path) -> None:
+    """Project layers and the user file are merged, the closest match wins."""
+    _write_config(
+        project_layer / f"{CONFIG_DIR_NAME}.toml",
+        'provider_preference = ["zamzar"]\n\n[settings]\npoll_timeout_min = 45\n',
+    )
+    _write_config(config_path(), '[settings]\npoll_timeout_min = 30\nonly_user = "keep"\n')
+
+    config = load_config()
+
+    assert config.path == config_path()
+    assert config.provider_preference == ["zamzar"]
+    assert config.settings == {"poll_timeout_min": 45, "only_user": "keep"}
+
+
+def test_load_config_layered_prefers_the_local_variant(project_layer: Path) -> None:
+    """The .local variant of a project file wins over the shared files."""
+    _write_config(project_layer / f"{CONFIG_DIR_NAME}.local.toml", '[settings]\nshared = "local"\n')
+    _write_config(project_layer / f"{CONFIG_DIR_NAME}.toml", '[settings]\nshared = "root"\n')
+
+    assert load_config().settings == {"shared": "local"}
+
+
+def test_load_config_layered_reads_secrets_from_the_user_file_only(project_layer: Path) -> None:
+    """The secret-store wiring of a project layer is ignored."""
+    _write_config(project_layer / f"{CONFIG_DIR_NAME}.toml", '[secrets]\nprovider = "file:/project-store"\n')
+    _write_config(config_path(), '[secrets]\nprofile = "work"\n')
+
+    config = load_config()
+
+    assert config.secret_provider is None
+    assert config.secret_profile == "work"
+
+
+def test_load_config_layered_resolves_the_spec_against_the_user_file(project_layer: Path) -> None:
+    """A relative specification moves with the user configuration."""
+    _write_config(config_path(), '[secrets]\nspec = "my-spec.toml"\n')
+
+    assert load_config().secret_spec == config_path().parent / "my-spec.toml"
+
+
+def test_load_config_layered_without_files(project_layer: Path) -> None:
+    """Without any configuration file the defaults are used."""
+    config = load_config()
+
+    assert config.path == config_path()
+    assert config.provider_preference == []
+    assert config.settings == {}
+    assert config.secret_profile == "default"
+
+
+def test_load_config_layered_reports_an_invalid_layer(project_layer: Path) -> None:
+    """A project layer that is not valid TOML is an error."""
+    _write_config(project_layer / f"{CONFIG_DIR_NAME}.toml", "provider_preference = [unclosed\n")
+
+    with pytest.raises(ConfigurationError, match="TOML"):
+        load_config()
+
+
+def test_load_config_layered_rejects_an_unknown_provider(project_layer: Path) -> None:
+    """An unknown provider in any layer is an error."""
+    _write_config(project_layer / f"{CONFIG_DIR_NAME}.toml", 'provider_preference = ["nope"]\n')
+
+    with pytest.raises(ConfigurationError, match="Unknown provider 'nope'"):
+        load_config()
+
+
+def test_load_config_layered_reports_the_origin_of_a_bad_table(project_layer: Path) -> None:
+    """A section that is not a table is an error naming its layer."""
+    _write_config(project_layer / f"{CONFIG_DIR_NAME}.toml", "settings = 5\n")
+
+    with pytest.raises(ConfigurationError, match="must be a table"):
+        load_config()
+
+
+def test_load_config_layered_reports_layer_conflicts(project_layer: Path, caplog: pytest.LogCaptureFixture) -> None:
+    """Layers that both set settings are reported at verbose-log level."""
+    _write_config(project_layer / f"{CONFIG_DIR_NAME}.toml", "[settings]\npoll_timeout_min = 45\n")
+    _write_config(config_path(), "[settings]\npoll_timeout_min = 30\n")
+
+    with caplog.at_level(logging.DEBUG, logger="pdf_remote_converter.userconfig"):
+        load_config()
+
+    assert "set by several layers" in caplog.text
+
+
+def test_load_config_single_resolves_the_spec_against_the_file(tmp_path: Path) -> None:
+    """A relative specification moves with the file that declares it."""
+    path = _write_config(tmp_path / "configs" / "config.toml", '[secrets]\nspec = "my-spec.toml"\n')
+
+    assert load_config(path).secret_spec == path.parent / "my-spec.toml"
+
+
+def test_load_settings_reads_the_layered_config(project_layer: Path) -> None:
+    """A setting from a project layer reaches the settings."""
+    _write_config(project_layer / f"{CONFIG_DIR_NAME}.toml", "[settings]\npoll_timeout_min = 45\n")
+
+    assert load_settings(load_config()).poll_timeout_min == 45
+
+
+def test_update_config_leaves_no_temporary_file(tmp_path: Path) -> None:
+    """The atomic write does not leave a temporary sibling behind."""
+    path = _write_config(tmp_path / "config.toml", 'provider_preference = ["zamzar"]\n')
+
+    update_config(path, settings={"poll_timeout_min": 30})
+
+    assert load_config(path).settings == {"poll_timeout_min": 30}
+    assert not (tmp_path / "config.toml.tmp").exists()
+
+
+def test_update_config_cleans_up_a_failed_write(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A failed atomic write removes its temporary sibling and reports the error."""
+    path = _write_config(tmp_path / "config.toml", 'provider_preference = ["zamzar"]\n')
+
+    def broken_replace(source: Path, target: Path) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr("pdf_remote_converter.userconfig.os.replace", broken_replace)
+
+    with pytest.raises(OSError, match="disk full"):
+        update_config(path, settings={"poll_timeout_min": 30})
+
+    assert not (tmp_path / "config.toml.tmp").exists()
+
+
+def test_cli_config_path_lists_the_layers(cli: Callable[..., CliResult], project_layer: Path) -> None:
+    """The path command names every layer that exists."""
+    _write_config(project_layer / f"{CONFIG_DIR_NAME}.toml", "[settings]\nfrom_project = 42\n")
+    _write_config(config_path(), "[settings]\nfrom_user = 1\n")
+
+    result = cli("config", "path")
+
+    assert result.exit_code == 0
+    assert "project: " in result.stdout
+    assert "user: " in result.stdout
+
+
+def test_cli_config_set_writes_the_user_layer(cli: Callable[..., CliResult], project_layer: Path) -> None:
+    """The set command stores values in the user file, not in a project layer."""
+    project_file = _write_config(project_layer / f"{CONFIG_DIR_NAME}.toml", '[settings]\nshared = "project"\n')
+
+    result = cli("config", "set", "poll_timeout_min", "45")
+
+    assert result.exit_code == 0
+    assert load_config(config_path()).settings["poll_timeout_min"] == 45
+    assert "poll_timeout_min" not in project_file.read_text(encoding="utf-8")
+
+
+@pytest.fixture
+def project_layer(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """Run from an isolated project directory for layered reads."""
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
 
 
 def _write_config(path: Path, content: str) -> Path:

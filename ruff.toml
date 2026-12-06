@@ -64,7 +64,8 @@ ignore = [
 # S105/S106: the test values are placeholders, not credentials.
 "tests/**/*.py" = ["S101", "S105", "S106"]
 # S105: `SECRET_STORE_DIR_NAME` is a directory name, not a password.
-"src/pdf_remote_converter/userconfig.py" = ["S105"]
+# PLC0415: configfiles imports this module, so the layered read imports it lazily.
+"src/pdf_remote_converter/userconfig.py" = ["S105", "PLC0415"]
 
 [lint.pylint]
 max-locals = 20

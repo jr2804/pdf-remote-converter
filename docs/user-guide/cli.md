@@ -69,7 +69,7 @@ pdf-remote-converter config COMMAND
 
 | Command | Description |
 |---------|-------------|
-| `path` | Print the path of the configuration file. |
+| `path` | Print the path of the user configuration file, followed by every project layer that exists. |
 | `list` | Print every configuration value. Secrets are shown as `(set)`, never in plain text. |
 | `get NAME` | Print one value. Exits with `1` when it is not set or the name is unknown. |
 | `set NAME [VALUE]` | Store a value: the chain and the parameters in the configuration file, the credentials in the secret store. Without `VALUE` it is prompted for without echo. |
