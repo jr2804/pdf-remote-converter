@@ -11,6 +11,7 @@ import pytest
 from conftest import CliResult
 
 from pdf_remote_converter.config import ProviderSettings
+from pdf_remote_converter.configfiles import CONFIG_DIR_NAME, config_dir, config_path
 from pdf_remote_converter.exceptions import ConfigurationError, ProviderNotConfiguredError
 from pdf_remote_converter.router import _credential_hint, select_provider
 from pdf_remote_converter.settings import (
@@ -24,7 +25,6 @@ from pdf_remote_converter.settings import (
     set_config_value,
 )
 from pdf_remote_converter.userconfig import (
-    CONFIG_DIR_NAME,
     DEFAULT_PROVIDER_PREFERENCE,
     SECRET_FIELDS,
     UserConfig,
@@ -32,11 +32,8 @@ from pdf_remote_converter.userconfig import (
     _read_toml,
     _secret_store_path,
     _spec_project,
-    config_dir,
-    config_path,
     declared_secrets,
     load_config,
-    load_provider_preference,
     resolve_secrets,
     secret_providers,
     secret_statuses,
@@ -61,20 +58,9 @@ def test_config_path_defaults_to_home(monkeypatch: pytest.MonkeyPatch) -> None:
     assert config_dir() == Path.home() / ".config" / "pdf-remote-converter"
 
 
-def test_load_config_without_file_returns_defaults() -> None:
-    """A missing configuration file yields the defaults."""
-    config = load_config(Path("/nonexistent/config.toml"))
-
-    assert config.provider_preference == []
-    assert config.settings == {}
-    assert config.secret_provider is None
-    assert config.secret_profile == "default"
-
-
-def test_load_config_reads_all_sections(tmp_path: Path) -> None:
+def test_load_config_reads_all_sections() -> None:
     """Every section of the configuration file is read."""
-    path = _write_config(
-        tmp_path / "config.toml",
+    _write_user_config(
         'provider_preference = ["zamzar", "cloudconvert"]\n'
         "\n"
         "[settings]\n"
@@ -85,7 +71,7 @@ def test_load_config_reads_all_sections(tmp_path: Path) -> None:
         'profile = "work"\n',
     )
 
-    config = load_config(path)
+    config = load_config()
 
     assert config.provider_preference == ["zamzar", "cloudconvert"]
     assert config.settings == {"poll_timeout_min": 45}
@@ -93,118 +79,108 @@ def test_load_config_reads_all_sections(tmp_path: Path) -> None:
     assert config.secret_profile == "work"
 
 
-def test_load_config_rejects_invalid_toml(tmp_path: Path) -> None:
+def test_load_config_rejects_invalid_toml() -> None:
     """A file that is not valid TOML is an error."""
-    path = _write_config(tmp_path / "config.toml", "provider_preference = [unclosed\n")
+    _write_user_config("provider_preference = [unclosed\n")
 
-    with pytest.raises(ConfigurationError, match="not valid TOML"):
-        load_config(path)
+    with pytest.raises(ConfigurationError, match="TOML parse error"):
+        load_config()
 
 
-def test_load_config_rejects_unknown_provider(tmp_path: Path) -> None:
+def test_load_config_rejects_unknown_provider() -> None:
     """An unknown provider in the chain is an error."""
-    path = _write_config(tmp_path / "config.toml", 'provider_preference = ["nope"]\n')
+    _write_user_config('provider_preference = ["nope"]\n')
 
     with pytest.raises(ConfigurationError, match="Unknown provider 'nope'"):
-        load_config(path)
+        load_config()
 
 
-def test_load_config_rejects_duplicate_provider(tmp_path: Path) -> None:
+def test_load_config_rejects_duplicate_provider() -> None:
     """A provider listed twice in the chain is an error."""
-    path = _write_config(tmp_path / "config.toml", 'provider_proference = ["zamzar"]\nprovider_preference = ["zamzar", "zamzar"]\n')
+    _write_user_config('provider_preference = ["zamzar", "zamzar"]\n')
 
     with pytest.raises(ConfigurationError, match="listed twice"):
-        load_config(path)
+        load_config()
 
 
-def test_load_config_rejects_empty_chain(tmp_path: Path) -> None:
+def test_load_config_rejects_empty_chain() -> None:
     """An empty chain is an error."""
-    path = _write_config(tmp_path / "config.toml", "provider_preference = []\n")
+    _write_user_config("provider_preference = []\n")
 
     with pytest.raises(ConfigurationError, match="is empty"):
-        load_config(path)
+        load_config()
 
 
-def test_load_config_rejects_non_string_chain_entry(tmp_path: Path) -> None:
+def test_load_config_rejects_non_string_chain_entry() -> None:
     """A chain entry that is not a string is an error."""
-    path = _write_config(tmp_path / "config.toml", "provider_preference = [1]\n")
+    _write_user_config("provider_preference = [1]\n")
 
     with pytest.raises(ConfigurationError, match="as strings"):
-        load_config(path)
+        load_config()
 
 
-def test_load_config_rejects_non_list_chain(tmp_path: Path) -> None:
+def test_load_config_rejects_non_list_chain() -> None:
     """A chain that is not a list is an error."""
-    path = _write_config(tmp_path / "config.toml", 'provider_preference = "zamzar"\n')
+    _write_user_config('provider_preference = "zamzar"\n')
 
     with pytest.raises(ConfigurationError, match="must be a list"):
-        load_config(path)
+        load_config()
 
 
-def test_load_config_rejects_non_table_section(tmp_path: Path) -> None:
+def test_load_config_rejects_non_table_section() -> None:
     """A section that is not a table is an error."""
-    path = _write_config(tmp_path / "config.toml", "settings = 5\n")
+    _write_user_config("settings = 5\n")
 
     with pytest.raises(ConfigurationError, match="must be a table"):
-        load_config(path)
+        load_config()
 
 
-def test_load_config_rejects_provider_and_providers(tmp_path: Path) -> None:
+def test_load_config_rejects_provider_and_providers() -> None:
     """Setting both a provider and a provider chain is an error."""
-    path = _write_config(
-        tmp_path / "config.toml",
-        '[secrets]\nprovider = "file:/tmp/s"\nproviders = ["env://"]\n',
-    )
+    _write_user_config('[secrets]\nprovider = "file:/tmp/s"\nproviders = ["env://"]\n')
 
     with pytest.raises(ConfigurationError, match="not both"):
-        load_config(path)
+        load_config()
 
 
-def test_load_config_rejects_non_string_provider(tmp_path: Path) -> None:
+def test_load_config_rejects_non_string_provider() -> None:
     """A provider that is not a string is an error."""
-    path = _write_config(tmp_path / "config.toml", "[secrets]\nprovider = 5\n")
+    _write_user_config("[secrets]\nprovider = 5\n")
 
     with pytest.raises(ConfigurationError, match="must be a string"):
-        load_config(path)
+        load_config()
 
 
-def test_load_config_rejects_non_string_profile(tmp_path: Path) -> None:
+def test_load_config_rejects_non_string_profile() -> None:
     """A profile that is not a string is an error."""
-    path = _write_config(tmp_path / "config.toml", "[secrets]\nprofile = 5\n")
+    _write_user_config("[secrets]\nprofile = 5\n")
 
     with pytest.raises(ConfigurationError, match="must be a string"):
-        load_config(path)
+        load_config()
 
 
-def test_load_config_rejects_non_string_reason(tmp_path: Path) -> None:
+def test_load_config_rejects_non_string_reason() -> None:
     """A reason that is not a string is an error."""
-    path = _write_config(tmp_path / "config.toml", "[secrets]\nreason = 5\n")
+    _write_user_config("[secrets]\nreason = 5\n")
 
     with pytest.raises(ConfigurationError, match="must be a string"):
-        load_config(path)
+        load_config()
 
 
-def test_load_config_rejects_non_string_spec(tmp_path: Path) -> None:
+def test_load_config_rejects_non_string_spec() -> None:
     """A specification path that is not a string is an error."""
-    path = _write_config(tmp_path / "config.toml", "[secrets]\nspec = 5\n")
+    _write_user_config("[secrets]\nspec = 5\n")
 
     with pytest.raises(ConfigurationError, match="must be a string"):
-        load_config(path)
+        load_config()
 
 
-def test_load_config_rejects_non_string_providers(tmp_path: Path) -> None:
+def test_load_config_rejects_non_string_providers() -> None:
     """A provider chain that is not a list of strings is an error."""
-    path = _write_config(tmp_path / "config.toml", "[secrets]\nproviders = [5]\n")
+    _write_user_config("[secrets]\nproviders = [5]\n")
 
     with pytest.raises(ConfigurationError, match="must be a list of strings"):
-        load_config(path)
-
-
-def test_load_provider_preference(tmp_path: Path) -> None:
-    """The chain is read from the configuration file."""
-    path = _write_config(tmp_path / "config.toml", 'provider_preference = ["adobe"]\n')
-
-    assert load_provider_preference(path) == ["adobe"]
+        load_config()
 
 
 def test_secret_providers_default_to_the_store(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -225,11 +201,11 @@ def test_secret_providers_from_configuration(tmp_path: Path) -> None:
     assert secret_providers(config) == ["keyring://"]
 
 
-def test_resolve_provider_preference_uses_the_chain(tmp_path: Path) -> None:
+def test_resolve_provider_preference_uses_the_chain() -> None:
     """The chain from the configuration file is the effective one."""
-    path = _write_config(tmp_path / "config.toml", 'provider_preference = ["zamzar", "adobe"]\n')
+    _write_user_config('provider_preference = ["zamzar", "adobe"]\n')
 
-    assert resolve_provider_preference(ProviderSettings(), load_config(path)) == ["zamzar", "adobe"]
+    assert resolve_provider_preference(ProviderSettings(), load_config()) == ["zamzar", "adobe"]
 
 
 def test_resolve_provider_preference_defaults_when_unset(tmp_path: Path) -> None:
@@ -237,22 +213,22 @@ def test_resolve_provider_preference_defaults_when_unset(tmp_path: Path) -> None
     assert resolve_provider_preference(ProviderSettings(), UserConfig(path=tmp_path / "config.toml")) == DEFAULT_PROVIDER_PREFERENCE
 
 
-def test_resolve_provider_preference_env_moves_the_head(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_resolve_provider_preference_env_moves_the_head(monkeypatch: pytest.MonkeyPatch) -> None:
     """An explicitly set default provider moves to the front of the chain."""
     monkeypatch.setenv("PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER", "zamzar")
-    path = _write_config(tmp_path / "config.toml", 'provider_preference = ["adobe", "cloudconvert"]\n')
+    _write_user_config('provider_preference = ["adobe", "cloudconvert"]\n')
 
-    chain = resolve_provider_preference(ProviderSettings(), load_config(path))
+    chain = resolve_provider_preference(ProviderSettings(), load_config())
 
     assert chain[0] == "zamzar"
     assert set(chain) == {"zamzar", "adobe", "cloudconvert"}
 
 
-def test_resolve_provider_preference_ignores_the_field_default(tmp_path: Path) -> None:
+def test_resolve_provider_preference_ignores_the_field_default() -> None:
     """The unset default provider does not move to the front of the chain."""
-    path = _write_config(tmp_path / "config.toml", 'provider_preference = ["adobe", "cloudconvert"]\n')
+    _write_user_config('provider_preference = ["adobe", "cloudconvert"]\n')
 
-    chain = resolve_provider_preference(ProviderSettings(), load_config(path))
+    chain = resolve_provider_preference(ProviderSettings(), load_config())
 
     assert chain == ["adobe", "cloudconvert"]
 
@@ -275,18 +251,15 @@ def test_update_config_creates_the_file(tmp_path: Path) -> None:
     update_config(path, provider_preference=["zamzar"])
 
     assert path.exists()
-    assert load_config(path).provider_preference == ["zamzar"]
+    assert _read_toml(path)["provider_preference"] == ["zamzar"]
 
 
-def test_set_and_get_config_value_for_the_chain(tmp_path: Path) -> None:
-    """The chain is stored and read back."""
-    path = tmp_path / "config.toml"
-    config = UserConfig(path=path)
+def test_set_and_get_config_value_for_the_chain() -> None:
+    """The chain is stored in the user file and read back."""
+    set_config_value("provider_preference", "zamzar, cloudconvert")
 
-    set_config_value("provider_preference", "zamzar, cloudconvert", config)
-
-    assert load_config(path).provider_preference == ["zamzar", "cloudconvert"]
-    assert get_config_value("provider_preference", config) == "zamzar, cloudconvert"
+    assert _read_toml(config_path())["provider_preference"] == ["zamzar", "cloudconvert"]
+    assert get_config_value("provider_preference") == "zamzar, cloudconvert"
 
 
 def test_set_config_value_rejects_an_unknown_provider(tmp_path: Path) -> None:
@@ -297,15 +270,22 @@ def test_set_config_value_rejects_an_unknown_provider(tmp_path: Path) -> None:
         set_config_value("provider_preference", "nope", config)
 
 
-def test_set_and_get_config_value_for_a_setting(tmp_path: Path) -> None:
-    """A setting is stored in the file and read back."""
-    path = tmp_path / "config.toml"
-    config = UserConfig(path=path)
+def test_set_and_get_config_value_for_a_setting() -> None:
+    """A setting is stored in the user file and read back."""
+    set_config_value("poll_timeout_min", "45")
 
-    set_config_value("poll_timeout_min", "45", config)
+    assert _read_toml(config_path())["settings"] == {"poll_timeout_min": 45}
+    assert get_config_value("poll_timeout_min") == "45"
 
-    assert load_config(path).settings == {"poll_timeout_min": 45}
-    assert get_config_value("poll_timeout_min", config) == "45"
+
+def test_get_config_value_reloads_a_stale_configuration(project_layer: Path) -> None:
+    """A configuration read before a write is read from disk again."""
+    _write_user_config("[settings]\npoll_timeout_min = 45\n")
+    stale = load_config()
+
+    set_config_value("poll_timeout_min", "30")
+
+    assert get_config_value("poll_timeout_min", stale) == "30"
 
 
 def test_set_config_value_rejects_an_invalid_setting(tmp_path: Path) -> None:
@@ -436,11 +416,11 @@ def test_secret_statuses_survive_a_broken_provider(tmp_path: Path) -> None:
     assert secret_statuses(config) == []
 
 
-def test_load_settings_reads_the_config_file(tmp_path: Path) -> None:
+def test_load_settings_reads_the_config_file() -> None:
     """A setting from the configuration file reaches the settings."""
-    path = _write_config(tmp_path / "config.toml", "[settings]\npoll_timeout_min = 45\n")
+    _write_user_config("[settings]\npoll_timeout_min = 45\n")
 
-    settings = load_settings(load_config(path))
+    settings = load_settings(load_config())
 
     assert settings.poll_timeout_min == 45
 
@@ -456,20 +436,20 @@ def test_load_settings_reads_the_secret_store(tmp_path: Path) -> None:
     assert settings.cloudconvert_api_key == "stored-key"
 
 
-def test_load_settings_rejects_an_unknown_setting(tmp_path: Path) -> None:
+def test_load_settings_rejects_an_unknown_setting() -> None:
     """A setting that does not exist is an error."""
-    path = _write_config(tmp_path / "config.toml", "[settings]\nnonsense = 1\n")
+    _write_user_config("[settings]\nnonsense = 1\n")
 
     with pytest.raises(ConfigurationError, match="Unknown setting 'nonsense'"):
-        load_settings(load_config(path))
+        load_settings(load_config())
 
 
-def test_load_settings_rejects_an_invalid_setting(tmp_path: Path) -> None:
+def test_load_settings_rejects_an_invalid_setting() -> None:
     """A value that does not fit the setting is an error."""
-    path = _write_config(tmp_path / "config.toml", '[settings]\npoll_timeout_min = "soon"\n')
+    _write_user_config('[settings]\npoll_timeout_min = "soon"\n')
 
     with pytest.raises(ConfigurationError, match="not valid"):
-        load_settings(load_config(path))
+        load_settings(load_config())
 
 
 def test_load_settings_rejects_half_the_adobe_credentials(tmp_path: Path) -> None:
@@ -493,22 +473,22 @@ def test_credential_hint_for_google_drive() -> None:
     assert "GOOGLE_DRIVE_CREDENTIALS" in _credential_hint("google_drive")
 
 
-def test_resolve_provider_preference_with_an_empty_default(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_resolve_provider_preference_with_an_empty_default(monkeypatch: pytest.MonkeyPatch) -> None:
     """An empty default provider leaves the chain alone."""
     monkeypatch.setenv("PDF_REMOTE_CONVERTER_DEFAULT_PROVIDER", "")
-    path = _write_config(tmp_path / "config.toml", 'provider_preference = ["adobe"]\n')
+    _write_user_config('provider_preference = ["adobe"]\n')
 
-    chain = resolve_provider_preference(ProviderSettings(), load_config(path))
+    chain = resolve_provider_preference(ProviderSettings(), load_config())
 
     assert chain == ["adobe"]
 
 
-def test_load_settings_skips_a_setting_the_environment_set(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_load_settings_skips_a_setting_the_environment_set(monkeypatch: pytest.MonkeyPatch) -> None:
     """The environment wins over the configuration file."""
     monkeypatch.setenv("POLL_TIMEOUT_MIN", "30")
-    path = _write_config(tmp_path / "config.toml", "[settings]\npoll_timeout_min = 45\n")
+    _write_user_config("[settings]\npoll_timeout_min = 45\n")
 
-    settings = load_settings(load_config(path))
+    settings = load_settings(load_config())
 
     assert settings.poll_timeout_min == 30
 
@@ -545,13 +525,13 @@ def test_cli_config_get_rejects_an_unknown_name(cli: Callable[..., CliResult]) -
     assert "Unknown configuration value" in result.stderr
 
 
-def test_cli_config_set_stores_the_chain(cli: Callable[..., CliResult], tmp_path: Path) -> None:
+def test_cli_config_set_stores_the_chain(cli: Callable[..., CliResult]) -> None:
     """The set command stores the chain in the configuration file."""
     result = cli("config", "set", "provider_preference", "zamzar,cloudconvert")
 
     assert result.exit_code == 0
     assert "Set provider_preference." in result.stdout
-    assert load_config(config_path()).provider_preference == ["zamzar", "cloudconvert"]
+    assert load_config().provider_preference == ["zamzar", "cloudconvert"]
 
 
 def test_cli_config_set_stores_a_secret(cli: Callable[..., CliResult]) -> None:
@@ -659,13 +639,11 @@ def test_secret_store_path_with_a_relative_root(tmp_path: Path) -> None:
     assert target == tmp_path / "store" / "demo" / "default" / "SOME_SECRET"
 
 
-def test_setting_a_path_value(tmp_path: Path) -> None:
+def test_setting_a_path_value() -> None:
     """A path setting is stored as a path."""
-    config = UserConfig(path=tmp_path / "config.toml")
+    set_config_value("cache_dir", "~/cache")
 
-    set_config_value("cache_dir", "~/cache", config)
-
-    assert load_config(config.path).settings["cache_dir"] == str(Path.home() / "cache")
+    assert _read_toml(config_path())["settings"]["cache_dir"] == str(Path.home() / "cache")
 
 
 def test_secret_name_by_field_name() -> None:
@@ -865,13 +843,6 @@ def test_load_config_layered_reports_layer_conflicts(project_layer: Path, caplog
     assert "set by several layers" in caplog.text
 
 
-def test_load_config_single_resolves_the_spec_against_the_file(tmp_path: Path) -> None:
-    """A relative specification moves with the file that declares it."""
-    path = _write_config(tmp_path / "configs" / "config.toml", '[secrets]\nspec = "my-spec.toml"\n')
-
-    assert load_config(path).secret_spec == path.parent / "my-spec.toml"
-
-
 def test_load_settings_reads_the_layered_config(project_layer: Path) -> None:
     """A setting from a project layer reaches the settings."""
     _write_config(project_layer / f"{CONFIG_DIR_NAME}.toml", "[settings]\npoll_timeout_min = 45\n")
@@ -885,7 +856,7 @@ def test_update_config_leaves_no_temporary_file(tmp_path: Path) -> None:
 
     update_config(path, settings={"poll_timeout_min": 30})
 
-    assert load_config(path).settings == {"poll_timeout_min": 30}
+    assert _read_toml(path)["settings"] == {"poll_timeout_min": 30}
     assert not (tmp_path / "config.toml.tmp").exists()
 
 
@@ -923,7 +894,7 @@ def test_cli_config_set_writes_the_user_layer(cli: Callable[..., CliResult], pro
     result = cli("config", "set", "poll_timeout_min", "45")
 
     assert result.exit_code == 0
-    assert load_config(config_path()).settings["poll_timeout_min"] == 45
+    assert _read_toml(config_path())["settings"]["poll_timeout_min"] == 45
     assert "poll_timeout_min" not in project_file.read_text(encoding="utf-8")
 
 
@@ -932,6 +903,11 @@ def project_layer(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     """Run from an isolated project directory for layered reads."""
     monkeypatch.chdir(tmp_path)
     return tmp_path
+
+
+def _write_user_config(content: str) -> Path:
+    """Write the user configuration file and return its path."""
+    return _write_config(config_path(), content)
 
 
 def _write_config(path: Path, content: str) -> Path:

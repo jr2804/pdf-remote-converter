@@ -10,6 +10,7 @@ from pathlib import Path
 
 from pdf_remote_converter.cli import args
 from pdf_remote_converter.cli.render import format_quota_table, quota_to_dict
+from pdf_remote_converter.configfiles import config_path as user_config_path
 from pdf_remote_converter.configfiles import discovered_locations
 from pdf_remote_converter.logging import setup_logging
 from pdf_remote_converter.quota import query_quota
@@ -25,7 +26,6 @@ from pdf_remote_converter.settings import (
     set_config_value,
 )
 from pdf_remote_converter.userconfig import SECRET_FIELDS
-from pdf_remote_converter.userconfig import config_path as user_config_path
 
 # Application name for environment variables
 APP_NAME_UPPERCASE = "PDF_REMOTE_CONVERTER"

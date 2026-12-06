@@ -49,10 +49,10 @@ SECRET_FIELDS: dict[str, str] = {
     "PDF_REMOTE_CONVERTER_API_KEY": "api_key",
 }
 
-logger = logging.getLogger(__name__)
-"""Secret name to the settings field it fills."""
-
 DEFAULT_PROVIDER_PREFERENCE: list[str] = list(PROVIDER_NAMES)
+# Secret name to the settings field it fills.
+
+logger = logging.getLogger(__name__)
 """The fallback chain used when the user configuration file does not set one."""
 
 
@@ -95,19 +95,6 @@ class SecretStatus:
     name: str
     status: str
     source_provider: str | None
-
-
-def load_provider_preference(path: Path | None = None) -> list[str]:
-    """Return the fallback chain from the user configuration file.
-
-    Args:
-        path: The configuration file to read. The default location is used
-            when omitted.
-
-    Returns:
-        The configured chain, or an empty list when the file does not set one.
-    """
-    return load_config(path).provider_preference
 
 
 def resolve_secrets(config: UserConfig | None = None) -> dict[str, str]:
@@ -235,19 +222,15 @@ def declared_secrets(config: UserConfig | None = None) -> dict[str, dict[str, An
     return {name: value for name, value in profile.items() if isinstance(value, dict)}
 
 
-def load_config(path: Path | None = None) -> UserConfig:
-    """Return the parsed user configuration.
+def load_config() -> UserConfig:
+    """Return the parsed configuration.
 
-    Without an explicit path the configuration is read through the layered
-    hierarchy: project files in the working directory and its parents, then
-    the user file, then the machine-wide file, with the closest match winning.
-    The ``[secrets]`` table is an exception: it is read from the user file
-    only, because the secret-store wiring must not change with the directory
-    the application runs from.
-
-    Args:
-        path: The configuration file to read. Passing a path reads exactly
-            that file; the default location is used when omitted.
+    The configuration is read through the layered hierarchy: project files in
+    the working directory and its parents, then the user file, then the
+    machine-wide file, with the closest match winning. The ``[secrets]`` table
+    is an exception: it is read from the user file only, because the
+    secret-store wiring must not change with the directory the application
+    runs from.
 
     Returns:
         The configuration. No file at all yields the defaults.
@@ -255,20 +238,7 @@ def load_config(path: Path | None = None) -> UserConfig:
     Raises:
         ConfigurationError: When a file cannot be read or holds invalid values.
     """
-    if path is not None:
-        return _load_single(path)
     return _load_layered()
-
-
-def _load_single(resolved: Path) -> UserConfig:
-    """Read one configuration file, ignoring the hierarchy."""
-    if not resolved.exists():
-        return UserConfig(path=resolved)
-
-    data = _read_toml(resolved)
-    settings = _read_table(data, SETTINGS_TABLE, resolved)
-    secrets = _read_table(data, SECRETS_TABLE, resolved)
-    return _build(resolved, data.get(PROVIDER_PREFERENCE_KEY), settings, secrets, resolved)
 
 
 def _load_layered() -> UserConfig:

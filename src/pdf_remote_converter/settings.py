@@ -130,16 +130,18 @@ def list_config_values(config: UserConfig | None = None) -> dict[str, str | None
 
 
 def _reload(config: UserConfig | None) -> UserConfig:
-    """Return the configuration, read from disk again when it is there.
+    """Return the configuration, read from disk again.
 
     A configuration that was read before a change was written would otherwise
-    report the values from before the change.
+    report the values from before the change. A configuration whose file is
+    not on disk is used as it is, so an injected configuration keeps its
+    wiring.
     """
     if config is None:
         return load_config()
-    if config.path.exists():
-        return load_config(config.path)
-    return config
+    if not config.path.exists():
+        return config
+    return load_config()
 
 
 def _known_names(config: UserConfig) -> str:
