@@ -64,10 +64,13 @@ jobs:
     needs:
     - quality
     strategy:
+      # One real failure must not cancel the sibling cell: a cancelled job reports
+      # "cancelled" rather than the platform-specific result, which hides whether
+      # the platform itself is broken.
+      fail-fast: false
       matrix:
         os:
         - ubuntu-latest
-        - macos-latest
         - windows-latest
         python-version:
 
@@ -75,7 +78,13 @@ jobs:
         - "3.14"
         - "3.15-dev"
 
+    # macOS is deliberately absent from the matrix: the arm64 pool GitHub uses
+    # for `macos-latest` routinely fails to hand out a runner, and a starved job
+    # is cancelled with `steps: []`, which fails the run and emails the owner for
+    # an infrastructure problem no commit caused. Restore macOS by adding
+    # `- macos-latest` back to `os` once GitHub fixes the capacity.
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     continue-on-error: ${{ matrix.python-version == '3.15-dev' }}
 
     steps:
