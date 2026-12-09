@@ -9,6 +9,22 @@
   <img src="https://raw.githubusercontent.com/jr2804/pdf-remote-converter/main/assets/banner.jpg" alt="PDF Remote Converter — one interface, many conversion providers: Word, Excel, PowerPoint and .doc files are converted to PDF by CloudConvert, Adobe PDF Services, ApyHub, Google Drive and Zamzar, each with a free quota" width="100%" />
 </p>
 
+## Contents
+
+- [Which problem does this tool solve?](#which-problem-does-this-tool-solve)
+- [Supported Providers](#supported-providers)
+- [Self-Hosted LibreOffice (Gotenberg)](#self-hosted-libreoffice-gotenberg)
+- [Features](#features)
+- [Documentation](#documentation)
+- [Installation](#installation)
+- [Usage](#usage)
+- [Development](#development)
+- [Project Structure](#project-structure)
+- [Versioning](#versioning)
+- [License](#license)
+- [Contributing](#contributing)
+- [Support](#support)
+
 ## Which problem does this tool solve?
 
 PDF Remote Converter turns documents you already have — mainly MS Office files (Word, Excel,
@@ -38,18 +54,20 @@ In practice, that means:
   free quota are the preferred candidates. The provider interface is small enough that a locally
   hosted converter can be added the same way.
 
-Converts MS Office documents (Word, Excel, Powerpoint) to PDF via API providers/remote access. Supported providers offer a generous free tier.
-
 ## Supported Providers
 
 | Provider | Free Tier | Formats | Notes |
 |----------|-----------|---------|-------|
-| [CloudConvert](https://cloudconvert.com/) | 10 conversions/day | doc, docx, xls, xlsx, ppt, pptx | Default provider, async polling |
+| [CloudConvert](https://cloudconvert.com/) | 10 conversions/day (≈300 credits/month) | doc, docx, xls, xlsx, ppt, pptx | Default provider, async polling |
 | [Adobe PDF Services](https://developer.adobe.com/) | 500 transactions/month | doc, docx, xls, xlsx, ppt, pptx | Requires client ID + secret |
-| [ApyHub](https://apyhub.com/) | 5 conversions/day | doc, docx, xls, xlsx, ppt, pptx | Synchronous API, fast response |
+| [ApyHub](https://apyhub.com/) | 150 conversions/month | doc, docx, xls, xlsx, ppt, pptx | Synchronous API, fast response |
 | [Google Drive](https://drive.google.com/) | Unlimited | doc, docx, xls, xlsx, ppt, pptx | Requires service account JSON |
 | [Zamzar](https://developers.zamzar.com/) | 100 credits/month | doc, docx, xls, xlsx, ppt, pptx | 1MB file size limit |
 | [Gotenberg](https://gotenberg.dev/) (self-hosted LibreOffice) | Unlimited | doc, docx, xls, xlsx, ppt, pptx, odt, ods, odp | Free and local, no API key |
+
+The free-tier figures are what the `quota` command reports for a provider
+without credentials; CloudConvert, Zamzar and Google Drive additionally report
+live figures. See [Quota and Usage](docs/user-guide/quota.md) for the details.
 
 ## Self-Hosted LibreOffice (Gotenberg)
 
@@ -339,12 +357,21 @@ uv run zensical build
 
 ```text
 pdf-remote-converter/
-├── docs/                                   # Zensical documentation
-├── src/pdf_remote_converter/
-│   ├── __init__.py
-│   ├── __about__.py                        # Version info
-│   └── cli/                                # Cyclopts CLI module
-├── tests/                                  # Pytest tests
+├── docs/                                   # Zensical documentation (user guide, developer guide, API reference)
+├── src/pdf_remote_converter/               # Package source
+│   ├── cli/                                # Cyclopts CLI (app, commands, args)
+│   ├── providers/                          # One backend per service: CloudConvert, Adobe, ApyHub,
+│   │                                       # Google Drive, Zamzar and the self-hosted LibreOffice
+│   ├── configfiles.py                      # Layered config-file discovery (config-hierarchy)
+│   ├── userconfig.py                       # Configuration parsing and the SecretSpec integration
+│   ├── settings.py                         # Settings resolution: environment > config layers > secret store
+│   ├── router.py                           # Provider selection and failover
+│   ├── converter.py                        # High-level Converter facade
+│   ├── quota.py                            # Quota reporting
+│   ├── http.py                             # Hishel-cached httpx client
+│   └── secretspec.toml                     # Bundled declaration of the provider credentials
+├── scripts/                                # Release notes and credits tooling
+├── tests/                                  # Pytest suite (100% coverage enforced)
 ├── .pre-commit-config.yaml                 # Pre-commit hooks configuration
 ├── ruff.toml                               # Ruff linter configuration
 ├── ty.toml                                 # ty type checker configuration
